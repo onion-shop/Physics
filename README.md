@@ -29,15 +29,15 @@ node qa.mjs
 
 ## Enable AI and photo recognition
 
-Copy `.env.example` to `.env`, fill in the provider settings, and export them to the server environment before starting the app. For example, in PowerShell:
+Make a private local `.env` file from the template, then add your provider key. The server reads it on startup. In PowerShell:
 
 ```powershell
-$env:OPENAI_API_KEY = "your-key"
-$env:AI_MODEL = "gpt-4o-mini"
-node server.mjs
+Copy-Item .env.example .env
+notepad .env
+npm start
 ```
 
-The optional `AI_BASE_URL` points to an OpenAI-compatible API root; the server appends `/chat/completions`. Keep credentials on the server. Problem text and uploaded photos are sent to the configured AI provider when AI is enabled.
+Put your key in `OPENAI_API_KEY=` and set `AI_MODEL` to a vision-capable model for photo recognition. `AI_BASE_URL` is optional and points to an OpenAI-compatible API root; the server appends `/chat/completions`. Keep the `.env` file private: `.gitignore` excludes it, the browser never receives the key, and the static server only serves the app's three frontend files. Never commit a real key or paste it into chat. Problem text and uploaded photos are sent to the configured AI provider when AI is enabled.
 
 ## Demo coverage
 
@@ -51,6 +51,7 @@ physics-solver/
 ├── index.html      # Landing page and result view mount points
 ├── server.mjs      # Static server, input validation, and AI pipeline
 ├── lib/
+│   ├── env.mjs           # Private local environment loader
 │   ├── prompts.mjs       # Solver, reviewer, and correction prompts
 │   └── verification.mjs  # Local arithmetic and structure checks
 ├── styles.css      # Responsive styles and theme
