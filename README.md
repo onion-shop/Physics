@@ -8,8 +8,10 @@ PhysicsSolver is a small, responsive web app for school physics problems. Studen
 - Text entry and JPG, PNG, or WEBP photo upload with preview.
 - Structured AI endpoint for recognizing and solving a problem from text or an image.
 - Demo mode for a limited set of common formulas. It labels its limits and asks for clarification instead of claiming to solve unknown problems.
-- Result steps, known values, SVG diagrams, copy, print-to-PDF, and local history.
-- No frontend dependencies. Requires Node.js 20 or newer.
+- Detailed, school-style solutions with an independent AI review. When review finds a likely error, the solver revises the result and runs a final review (up to three model calls).
+- A local arithmetic and response-structure checker adds visible verification notes.
+- Result steps, known values, SVG diagrams, edit-and-resolve, copy, print-to-PDF, local history, and on-device feedback.
+- No build step or npm packages. Requires Node.js 20 or newer. Google Fonts and MathJax load from CDNs; the page remains usable if they are unavailable.
 
 ## Run locally
 
@@ -39,7 +41,7 @@ The optional `AI_BASE_URL` points to an OpenAI-compatible API root; the server a
 
 ## Demo coverage
 
-The local demo solver handles common patterns for Newton's second law, free fall, inclined planes, solid and liquid pressure, heat, and Ohm's law. It is intentionally limited. It is not a substitute for the configured AI service and does not claim to solve arbitrary problems. The AI prompt requests unit and arithmetic checks, but the prototype does not independently verify every AI-generated result.
+The local demo solver handles common patterns for Newton's second law, free fall, inclined planes, solid and liquid pressure, heat, and Ohm's law. It is intentionally limited. It is not a substitute for the configured AI service and does not claim to solve arbitrary problems. With AI configured, a second model pass checks the proposed solution; a possible error triggers a correction and a third review. The local checker evaluates simple arithmetic and response structure. These checks reduce errors but do not guarantee scientific correctness.
 
 ## Project structure
 
@@ -47,7 +49,10 @@ The local demo solver handles common patterns for Newton's second law, free fall
 physics-solver/
 ├── app.js          # Interface interactions and demo solver
 ├── index.html      # Landing page and result view mount points
-├── server.mjs      # Static server and private AI API route
+├── server.mjs      # Static server, input validation, and AI pipeline
+├── lib/
+│   ├── prompts.mjs       # Solver, reviewer, and correction prompts
+│   └── verification.mjs  # Local arithmetic and structure checks
 ├── styles.css      # Responsive styles and theme
 ├── qa.mjs          # Dependency-free demo checks
 ├── .env.example    # AI configuration template
