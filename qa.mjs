@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import { checkSolution, normalizeReview } from './lib/verification.mjs';
+import { parseEnvText } from './lib/env.mjs';
 const nodes = new Map();
 const node = () => ({ value:'', hidden:false, style:{}, classList:{add(){},remove(){},toggle(){},contains(){return false}}, addEventListener(){}, querySelector(){return node()}, querySelectorAll(){return []}, insertAdjacentHTML(){}, remove(){}, focus(){}, onclick:null, innerHTML:'', textContent:'', setAttribute(){}, click(){} });
 const document = { querySelector(s){if(!nodes.has(s))nodes.set(s,node());return nodes.get(s)}, querySelectorAll(){return []}, documentElement:{lang:'ru'}, body:{dataset:{},classList:{add(){},remove(){},toggle(){},contains(){return false}}} };
@@ -24,5 +25,7 @@ assert.equal(verified.status,'checked-locally');console.log('PASS arithmetic ver
 const flagged=checkSolution({needsClarification:false,known:[{symbol:'m',value:'5'}],steps:[{title:'Дано',text:'m = 5 кг'},{title:'Решение',text:'5 × 2 = 11 Н'}],answer:'11 Н'});
 assert.equal(flagged.status,'revise');console.log('PASS arithmetic verifier flags incorrect multiplication');
 assert.equal(normalizeReview({status:'unsafe',issues:[]}).status,'uncertain');console.log('PASS reviewer status is constrained to known values');
+const config=parseEnvText('# local config\nOPENAI_API_KEY="local-test-key"\nAI_MODEL=gpt-4o-mini # model\nINVALID LINE');
+assert.deepEqual(config,{OPENAI_API_KEY:'local-test-key',AI_MODEL:'gpt-4o-mini'});console.log('PASS local environment configuration parser');
 context.testRender(solve('Тело массой 5 кг движется с ускорением 2 м/с². Найдите силу.'));
 assert.match(document.querySelector('#resultView').innerHTML,/Дано|Known values/);console.log('PASS result view renders without a browser runtime error');
