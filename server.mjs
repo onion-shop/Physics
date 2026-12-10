@@ -4,11 +4,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { solvePrompt, reviewPrompt, correctionPrompt } from './lib/prompts.mjs';
 import { checkSolution, normalizeReview } from './lib/verification.mjs';
+import { loadEnvFile } from './lib/env.mjs';
 
 const root=path.dirname(fileURLToPath(import.meta.url));
+await loadEnvFile(path.join(root,'.env'));
 const port=Number(process.env.PORT||4173);
 const maxBody=18*1024*1024;
 const mime={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.svg':'image/svg+xml','.json':'application/json; charset=utf-8'};
+const staticFiles=new Set(['index.html','styles.css','app.js']);
 const send=(res,status,body,type='application/json; charset=utf-8')=>{res.writeHead(status,{'content-type':type,'cache-control':'no-store','x-content-type-options':'nosniff'});res.end(typeof body==='string'?body:JSON.stringify(body));};
 
 function readBody(req){return new Promise((resolve,reject)=>{let raw='',size=0;req.on('data',chunk=>{size+=chunk.length;if(size>maxBody){reject(Object.assign(new Error('Файл слишком большой. Максимум — 12 МБ.'),{status:413}));req.destroy();return}raw+=chunk.toString('utf8')});req.on('end',()=>{try{resolve(JSON.parse(raw))}catch{reject(Object.assign(new Error('Не удалось прочитать запрос.'),{status:400}))}});req.on('error',reject)})}
@@ -82,5 +85,6 @@ http.createServer(async(req,res)=>{
   const target=pathname==='/'?'/index.html':pathname;
   const file=path.resolve(root,'.'+target);
   if(!file.startsWith(root+path.sep))return send(res,403,{error:'Доступ запрещён.'});
+  if(!staticFiles.has(path.relative(root,file).replaceAll('\\','/')))return send(res,404,'Не найдено','text/plain; charset=utf-8');
   try{const data=await readFile(file);res.writeHead(200,{'content-type':mime[path.extname(file)]||'application/octet-stream','x-content-type-options':'nosniff'});if(req.method==='HEAD')return res.end();res.end(data)}catch{send(res,404,'Не найдено','text/plain; charset=utf-8')}
 }).listen(port,()=>console.log(`PhysicsSolver ready on http://localhost:${port}`));
