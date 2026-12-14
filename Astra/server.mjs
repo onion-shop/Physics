@@ -9,7 +9,8 @@ import {solve,validate,prompt} from './solve.mjs'
 if(process.env.ASTRA_TEST!=='1'&&existsSync('.env'))process.loadEnvFile('.env')
 import {localConnections} from './personal.mjs'
 const {ids,identity,admin,report,attachLocal}=await import('./integrations.mjs')
-const E=process.env,port=Number(E.PORT||4173),base=E.SITE||'http://127.0.0.1:'+port+'/',origin=new URL(base).origin
+const E=process.env
+let port=Number(E.PORT||4173),base=E.SITE||'http://127.0.0.1:'+port+'/',origin=new URL(base).origin
 if(E.HOST&&E.HOST!=='127.0.0.1'&&(!E.SITE?.startsWith('https://')||!E.SHEET_ID))throw Error('Для внешнего доступа нужны HTTPS SITE и SHEET_ID')
 const db=new DatabaseSync(E.DB||fileURLToPath(new URL('astra.db',import.meta.url)))
 db.exec(`PRAGMA secure_delete=ON;
@@ -19,7 +20,7 @@ CREATE TABLE IF NOT EXISTS work(id TEXT PRIMARY KEY,uid TEXT,ts INT,data TEXT);
 CREATE TABLE IF NOT EXISTS errors(uid TEXT,job TEXT,note TEXT,ts INT);
 CREATE TABLE IF NOT EXISTS costs(uid TEXT,month TEXT,points INT,calls INT);
 CREATE TABLE IF NOT EXISTS codes(code TEXT PRIMARY KEY,uid TEXT,plan TEXT,expires INT);`)
-const local=(!E.HOST||E.HOST==='127.0.0.1')&&base==='http://127.0.0.1:'+port+'/'?localConnections(db,base):null
+let local=(!E.HOST||E.HOST==='127.0.0.1')&&base==='http://127.0.0.1:'+port+'/'?localConnections(db,base):null
 attachLocal(local)
 const stmt=q=>db.prepare(q),day=86400000,hash=x=>createHash('sha256').update(x).digest('hex'),random=()=>randomBytes(32).toString('hex')
 const rates=new Map(),busy=new Set()
@@ -170,9 +171,24 @@ export async function handler(req,res){
  }finally{busy.delete(uid)}
  }catch(e){if(!res.writableEnded&&!res.destroyed){if(!res.headersSent)res.statusCode=400;send({error:e instanceof SyntaxError?'Проверьте формат JSON':e.message.includes('SQLITE')?'Ошибка сохранения':e.message.slice(0,650)})}}
 }
-if(E.ASTRA_TEST!=='1')http.createServer(handler).listen(port,E.HOST||'127.0.0.1',()=>{
+if(E.ASTRA_TEST!=='1'){
+ const server=http.createServer(handler)
+ server.on('error',e=>{
+  if(e.code!=='EADDRINUSE'||!local||E.PORT||E.SITE||port!==4173)throw e
+  server.listen(0,'127.0.0.1')
+ })
+ server.on('listening',()=>{
+ if(server.address().port!==port){
+  port=server.address().port
+  origin='http://127.0.0.1:'+port
+  base=origin+'/'
+  local=localConnections(db,base)
+  attachLocal(local)
+ }
  console.log('Астра · '+base)
  if(E.ASTRA_OPEN==='1'&&process.platform==='win32'&&base==='http://127.0.0.1:'+port+'/'){
   spawn('rundll32.exe',['url.dll,FileProtocolHandler',base],{windowsHide:true,stdio:'ignore'}).on('error',()=>console.log('Откройте '+base))
  }
-})
+ })
+ server.listen(port,E.HOST||'127.0.0.1')
+}

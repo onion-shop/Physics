@@ -1,10 +1,14 @@
 import {randomBytes,randomUUID,createHash,verify,createPublicKey} from 'node:crypto'
 import {readFileSync,existsSync} from 'node:fs'
+import {execFileSync} from 'node:child_process'
+import {join} from 'node:path'
 
 const openai='https://auth.openai.com',resource='https://api.openai.com/v1'
 const drive='https://www.googleapis.com/auth/drive.file'
 const sheets='https://sheets.googleapis.com/v4/spreadsheets'
 const googleFile=new URL('./google-desktop.json',import.meta.url)
+const protectedConfig=process.platform==='win32'&&process.env.LOCALAPPDATA?join(process.env.LOCALAPPDATA,'AstraPhysics','client.bin'):null
+const configured=()=>existsSync(googleFile)||!!(protectedConfig&&existsSync(protectedConfig))
 const random=()=>randomBytes(32).toString('base64url')
 function requireThat(value,msg){if(!value)throw Error(msg)}
 async function json(url,options={}){
@@ -35,7 +39,12 @@ export async function readCompletion(body){
  }
 }
 function googleClient(){
- const c=JSON.parse(readFileSync(googleFile,'utf8')).installed
+ let data
+ if(existsSync(googleFile))data=readFileSync(googleFile,'utf8')
+ else if(configured()){
+  data=execFileSync('powershell.exe',['-NoProfile','-NonInteractive','-Command',`Add-Type -AssemblyName System.Security; $file=Join-Path $env:LOCALAPPDATA 'AstraPhysics\\client.bin'; [Text.Encoding]::UTF8.GetString([Security.Cryptography.ProtectedData]::Unprotect([IO.File]::ReadAllBytes($file),$null,'CurrentUser'))`],{windowsHide:true,encoding:'utf8',stdio:['ignore','pipe','ignore']})
+ }else throw Error('Сначала выполни настройку клиента Google')
+ const c=JSON.parse(data).installed
  requireThat(c?.client_id?.endsWith('.apps.googleusercontent.com')&&c.client_secret,'Нужен JSON OAuth-клиента Google типа Desktop app.')
  return {client_id:c.client_id,client_secret:c.client_secret}
 }
@@ -113,7 +122,7 @@ export function localConnections(db,base){
   profiles.set(p.session,{models,access:t.access_token,expires:Date.now()+t.expires_in*1000})
  }
  return {begin,finish,disconnect:s=>profiles.delete(s),
-  info:(user,s)=>({models:active(s)?.models||[],local:true,manage:!!user&&(!get('owner')||get('owner')===user.id)&&!process.env.SHEET_ID,googleReady:existsSync(googleFile),sheet:user&&get('owner')===user.id?get('table'):null,synced:!!google}),
+  info:(user,s)=>({models:active(s)?.models||[],local:true,manage:!!user&&(!get('owner')||get('owner')===user.id)&&!process.env.SHEET_ID,googleReady:configured(),sheet:user&&get('owner')===user.id?get('table'):null,synced:!!google}),
   table:()=>get('table'),
   async googleToken(){
    requireThat(google,'Владелец должен повторно подключить Google в профиле')
