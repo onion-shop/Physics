@@ -1,44 +1,68 @@
 <!doctype html>
-<html data-pages lang="ru"><head>
+<html data-pages lang="ru"><head><base href="./Astra/public/">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Астра — Физика</title><link rel="stylesheet" href="./Astra/public/style.css">
-<link rel="icon" href="./Astra/public/mark.svg"><script defer src="./Astra/public/config.js"></script><script defer src="./Astra/public/space.js"></script><script defer src="./Astra/public/app.js"></script></head>
+<meta name="theme-color" content="#06060b">
+<title>Quenty — задачи по физике</title>
+<link rel="icon" href="mark.svg?v=q1"><link rel="stylesheet" href="style.css?v=q1">
+<link rel="preload" href="moon.jpg" as="image">
+<script defer src="config.js"></script><script defer src="space.js?v=q1"></script><script defer src="app.js?v=q1"></script>
+</head>
 <body>
+<div class="landscape" aria-hidden="true"><div class="cloud left"></div><div class="cloud right"></div><div class="cloud base"></div></div>
 <canvas id="sky" aria-hidden="true"></canvas>
-<header><button id="brand"><img src="./Astra/public/mark.svg" alt="">Астра</button>
-<nav><button data-act="history" data-icon="clock">История</button><button data-act="settings" data-icon="settings" title="Настройки"></button><button id="account" data-act="account">Войти</button></nav></header>
+<header>
+<button id="brand" title="На главную"><img class="pet" src="mark.svg?v=q1" alt="">Quenty</button>
+<nav aria-label="Меню">
+<button data-act="history" data-icon="clock" title="История"><span>История</span></button>
+<button data-act="library" data-icon="book" title="Справочник"></button>
+<button data-act="settings" data-icon="settings" title="Настройки"></button>
+<button id="account" data-act="account">Войти</button>
+</nav>
+</header>
 <main>
 <section id="home">
 <div class="hero">
-<canvas id="planet" aria-hidden="true" width="780" height="450"></canvas>
+<div class="moon" aria-hidden="true"></div>
 <h1>Какую задачу решим?</h1>
 </div>
+<div id="drafts" hidden></div>
 <div class="composer">
 <div id="previews"></div>
 <div class="line">
-<button data-act="camera" class="cam" data-icon="camera" title="Сделать фото"></button>
-<button data-act="upload" data-icon="plus" title="Прикрепить фото или PDF"></button>
+<button data-act="attach" data-icon="plus" title="Добавить фото, файл или задачу" aria-expanded="false"></button>
 <textarea id="question" placeholder="Напиши условие или добавь фото" rows="1" maxlength="9000" aria-label="Условие задачи"></textarea>
-<button data-act="symbols" data-icon="keyboard" title="Физические символы"></button>
-<button data-act="voice" data-icon="mic" title="Голосовой ввод"></button>
+<button id="mode" data-act="mode" data-icon="star" title="Параметры решения"></button>
+<button data-act="voice" id="mic" data-icon="mic" title="Голосовой ввод" aria-pressed="false"></button>
 <button id="go" data-act="solve" data-icon="arrow" title="Решить"></button>
+</div>
+<div id="dictation" hidden><div class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><span id="listening" role="status"></span><time></time><button data-act="undoVoice" title="Отменить диктовку" data-icon="close"></button><button data-act="finishVoice" data-icon="check" title="Оставить текст"></button></div>
+<div id="attach" hidden>
+<button data-act="upload" data-icon="file">Фото или PDF</button>
+<button data-act="camera" data-icon="camera">Сделать фото</button>
+<button data-act="symbols" data-icon="keyboard">Символы</button>
+<button data-act="addDraft" data-icon="plus">Ещё задача</button>
 </div>
 </div>
 <div id="keys" hidden></div>
 <div class="options">
-<button data-act="grade" data-icon="book" id="grade"></button>
+<button data-act="grade" data-icon="cap" id="grade"></button>
 <button data-act="topic" data-icon="atom" id="topic"></button>
-<button data-act="mode" data-icon="spark" id="mode"></button>
 </div>
 </section>
 <section hidden id="job" aria-live="polite"></section>
 <section hidden id="result"></section>
 </main>
-<footer><button data-act="formulas" data-icon="formula">Формулы</button><button data-act="units" data-icon="swap">Конвертер</button><button data-act="faq" data-icon="help">Помощь</button></footer>
+
 <input hidden id="upload" type="file" multiple accept="image/png,image/jpeg,image/webp,application/pdf">
 <input hidden id="capture" type="file" accept="image/*" capture="environment">
 <input hidden id="manual" type="file" accept="application/pdf">
-<dialog><div class="top"><h2></h2><button data-act="close" data-icon="close" title="Закрыть"></button></div><div id="panel"></div></dialog>
+<dialog aria-labelledby="modalName"><div class="top"><h2 id="modalName"></h2><button data-act="close" data-icon="close" title="Закрыть"></button></div><div id="panel"></div></dialog>
 <div id="notice" role="status" hidden></div>
-<canvas id="intro" title="Пропустить"></canvas>
+
+<div id="intro" hidden role="dialog" aria-label="Знакомство с Quenty" aria-modal="true">
+<canvas id="titleScene"></canvas>
+<video id="portal" muted playsinline preload="none" src="portal.mp4"></video>
+<div id="arrival"><div class="moon"></div><strong>Добро пожаловать в Quenty</strong></div>
+<button id="skip">Пропустить <span>›</span></button>
+</div>
 </body></html>

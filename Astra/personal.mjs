@@ -55,7 +55,7 @@ async function createTable(uid,name,bearer){
   Codes:[['Код','Тариф','Срок в днях','Статус']],
   Reports:[['Дата','ID','Решение','Сообщение']]
  }
- const data={properties:{title:'Астра · управление доступом'},sheets:Object.entries(rows).map(([title,values])=>({
+ const data={properties:{title:'Quenty · управление доступом'},sheets:Object.entries(rows).map(([title,values])=>({
   properties:{title,gridProperties:{frozenRowCount:1}},
   data:[{rowData:values.map((row,i)=>({values:row.map(stringValue=>({userEnteredValue:{stringValue},userEnteredFormat:i?{}:{textFormat:{bold:true},backgroundColor:{red:.86,green:.9,blue:.98}}}))})),columnMetadata:values[0].map(()=>({pixelSize:195}))}]
  }))}
@@ -79,7 +79,7 @@ export function localConnections(db,base){
   const params={state,response_type:'code',redirect_uri,code_challenge:createHash('sha256').update(verifier).digest('base64url'),code_challenge_method:'S256'}
   const client=get('client:'+user.id)
   if(google)Object.assign(params,{client_id:googleClient().client_id,scope:drive,access_type:'offline',prompt:'consent'})
-  else Object.assign(params,{nonce,client_id:client||'dynamic_agent_client',...(!client?{agent_name_hint:'Астра'}:{}),ext_agent_host_id:get('host'),resource,scope:'openid profile email offline_access resource.invoke chatgpt.tokens.use.direct'})
+  else Object.assign(params,{nonce,client_id:client||'dynamic_agent_client',...(!client?{agent_name_hint:'Quenty'}:{}),ext_agent_host_id:get('host'),resource,scope:'openid profile email offline_access resource.invoke chatgpt.tokens.use.direct'})
   pending.set(state,{google,uid:user.id,name:user.name,session,client,nonce,verifier,redirect_uri,cookie,until:Date.now()+600000})
   return {cookie,url:(google?'https://accounts.google.com/o/oauth2/v2/auth':openai+'/api/accounts/authorize')+'?'+new URLSearchParams(params)}
  }

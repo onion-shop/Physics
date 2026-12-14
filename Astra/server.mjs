@@ -32,7 +32,7 @@ function cleanup(){
 cleanup();setInterval(cleanup,60000).unref()
 function check(ok,msg){if(!ok)throw Error(msg)}
 function clean(s,n=100){return String(s||'').trim().slice(0,n)}
-const types={'index.html':'text/html','style.css':'text/css','mark.svg':'image/svg+xml','app.js':'text/javascript','space.js':'text/javascript','config.js':'text/javascript'}
+const types={'portal.mp4':'video/mp4','moon.jpg':'image/jpeg','latin.woff2':'font/woff2','cyrillic.woff2':'font/woff2','Inter-LICENSE.txt':'text/plain','index.html':'text/html','style.css':'text/css','mark.svg':'image/svg+xml','app.js':'text/javascript','space.js':'text/javascript','config.js':'text/javascript'}
 export async function handler(req,res){
  const send=x=>res.end(JSON.stringify(x))
  const path=req.url.split('?')[0]
@@ -47,7 +47,7 @@ export async function handler(req,res){
   try{
    await local.finish(new URL(req.url,base).searchParams,cookie)
    res.setHeader('Set-Cookie','astra_flow=; Max-Age=0; Path=/auth; HttpOnly; SameSite=Lax')
-   return res.end('<title>Астра</title><p>Подключено. Вернись в Астру.</p><script>window.opener?.postMessage("astra-linked",location.origin);window.close()</script>')
+   return res.end('<title>Quenty</title><p>Подключено. Вернись в Quenty.</p><script>window.opener?.postMessage("astra-linked",location.origin);window.close()</script>')
   }catch(e){
    res.statusCode=400
    res.setHeader('Content-Type','text/plain; charset=utf-8')
@@ -57,8 +57,20 @@ export async function handler(req,res){
  if(req.method==='GET'){
   const file=path==='/'?'index.html':path.slice(1)
   if(!Object.hasOwn(types,file)){res.statusCode=404;return res.end()}
-  res.setHeader('Content-Type',types[file]+'; charset=utf-8')
-  return res.end(readFileSync(new URL('./public/'+file,import.meta.url)))
+  res.setHeader('Content-Type',types[file]+(types[file].startsWith('text/')?'; charset=utf-8':''))
+  const bytes=readFileSync(new URL('./public/'+file,import.meta.url))
+  if(file==='portal.mp4'){
+   res.setHeader('Accept-Ranges','bytes')
+   const range=/^bytes=(\d+)-(\d*)$/.exec(req.headers.range||'')
+   if(range){
+    const from=Number(range[1]),to=Math.min(Number(range[2]||bytes.length-1),bytes.length-1)
+    if(from>to){res.statusCode=416;return res.end()}
+    res.statusCode=206
+    res.setHeader('Content-Range','bytes '+from+'-'+to+'/'+bytes.length)
+    return res.end(bytes.subarray(from,to+1))
+   }
+  }
+  return res.end(bytes)
  }
  res.setHeader('Cache-Control','no-store')
  res.setHeader('Access-Control-Allow-Origin',origin)
@@ -185,7 +197,7 @@ if(E.ASTRA_TEST!=='1'){
   local=localConnections(db,base)
   attachLocal(local)
  }
- console.log('Астра · '+base)
+ console.log('Quenty · '+base)
  if(E.ASTRA_OPEN==='1'&&process.platform==='win32'&&base==='http://127.0.0.1:'+port+'/'){
   spawn('rundll32.exe',['url.dll,FileProtocolHandler',base],{windowsHide:true,stdio:'ignore'}).on('error',()=>console.log('Откройте '+base))
  }
