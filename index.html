@@ -1,0 +1,44 @@
+<!doctype html>
+<html data-pages lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Астра — Физика</title><link rel="stylesheet" href="./Astra/public/style.css">
+<link rel="icon" href="./Astra/public/mark.svg"><script defer src="./Astra/public/config.js"></script><script defer src="./Astra/public/space.js"></script><script defer src="./Astra/public/app.js"></script></head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<header><button id="brand"><img src="./Astra/public/mark.svg" alt="">Астра</button>
+<nav><button data-act="history" data-icon="clock">История</button><button data-act="settings" data-icon="settings" title="Настройки"></button><button id="account" data-act="account">Войти</button></nav></header>
+<main>
+<section id="home">
+<div class="hero">
+<canvas id="planet" aria-hidden="true" width="780" height="450"></canvas>
+<h1>Какую задачу решим?</h1>
+</div>
+<div class="composer">
+<div id="previews"></div>
+<div class="line">
+<button data-act="camera" class="cam" data-icon="camera" title="Сделать фото"></button>
+<button data-act="upload" data-icon="plus" title="Прикрепить фото или PDF"></button>
+<textarea id="question" placeholder="Напиши условие или добавь фото" rows="1" maxlength="9000" aria-label="Условие задачи"></textarea>
+<button data-act="symbols" data-icon="keyboard" title="Физические символы"></button>
+<button data-act="voice" data-icon="mic" title="Голосовой ввод"></button>
+<button id="go" data-act="solve" data-icon="arrow" title="Решить"></button>
+</div>
+</div>
+<div id="keys" hidden></div>
+<div class="options">
+<button data-act="grade" data-icon="book" id="grade"></button>
+<button data-act="topic" data-icon="atom" id="topic"></button>
+<button data-act="mode" data-icon="spark" id="mode"></button>
+</div>
+</section>
+<section hidden id="job" aria-live="polite"></section>
+<section hidden id="result"></section>
+</main>
+<footer><button data-act="formulas" data-icon="formula">Формулы</button><button data-act="units" data-icon="swap">Конвертер</button><button data-act="faq" data-icon="help">Помощь</button></footer>
+<input hidden id="upload" type="file" multiple accept="image/png,image/jpeg,image/webp,application/pdf">
+<input hidden id="capture" type="file" accept="image/*" capture="environment">
+<input hidden id="manual" type="file" accept="application/pdf">
+<dialog><div class="top"><h2></h2><button data-act="close" data-icon="close" title="Закрыть"></button></div><div id="panel"></div></dialog>
+<div id="notice" role="status" hidden></div>
+<canvas id="intro" title="Пропустить"></canvas>
+</body></html>
