@@ -7,7 +7,8 @@ import {promisify} from 'node:util'
 import {fileURLToPath} from 'node:url'
 import {solve,validate,prompt} from './solve.mjs'
 if(process.env.ASTRA_TEST!=='1'&&existsSync('.env'))process.loadEnvFile('.env')
-const {ids,identity,admin,report}=await import('./integrations.mjs')
+import {localConnections} from './personal.mjs'
+const {ids,identity,admin,report,attachLocal}=await import('./integrations.mjs')
 const E=process.env,port=Number(E.PORT||4173),base=E.SITE||'http://127.0.0.1:'+port+'/',origin=new URL(base).origin
 if(E.HOST&&E.HOST!=='127.0.0.1'&&(!E.SITE?.startsWith('https://')||!E.SHEET_ID))throw Error('Для внешнего доступа нужны HTTPS SITE и SHEET_ID')
 const db=new DatabaseSync(E.DB||fileURLToPath(new URL('astra.db',import.meta.url)))
@@ -18,6 +19,8 @@ CREATE TABLE IF NOT EXISTS work(id TEXT PRIMARY KEY,uid TEXT,ts INT,data TEXT);
 CREATE TABLE IF NOT EXISTS errors(uid TEXT,job TEXT,note TEXT,ts INT);
 CREATE TABLE IF NOT EXISTS costs(uid TEXT,month TEXT,points INT,calls INT);
 CREATE TABLE IF NOT EXISTS codes(code TEXT PRIMARY KEY,uid TEXT,plan TEXT,expires INT);`)
+const local=(!E.HOST||E.HOST==='127.0.0.1')&&base==='http://127.0.0.1:'+port+'/'?localConnections(db,base):null
+attachLocal(local)
 const stmt=q=>db.prepare(q),day=86400000,hash=x=>createHash('sha256').update(x).digest('hex'),random=()=>randomBytes(32).toString('hex')
 const rates=new Map(),busy=new Set()
 function cleanup(){
@@ -34,6 +37,22 @@ export async function handler(req,res){
  const path=req.url.split('?')[0]
  res.setHeader('X-Content-Type-Options','nosniff')
  res.setHeader('Referrer-Policy','no-referrer')
+ res.setHeader('X-Frame-Options','DENY')
+ if(local&&E.ASTRA_TEST!=='1'&&req.headers.host!==new URL(base).host){res.statusCode=403;return res.end()}
+ if(local&&req.method==='GET'&&path==='/auth/callback'){
+  res.setHeader('Cache-Control','no-store')
+  res.setHeader('Content-Type','text/html; charset=utf-8')
+  const cookie=req.headers.cookie?.match(/(?:^|; *)astra_flow=([\w-]+)/)?.[1]
+  try{
+   await local.finish(new URL(req.url,base).searchParams,cookie)
+   res.setHeader('Set-Cookie','astra_flow=; Max-Age=0; Path=/auth; HttpOnly; SameSite=Lax')
+   return res.end('<title>Астра</title><p>Подключено. Вернись в Астру.</p><script>window.opener?.postMessage("astra-linked",location.origin);window.close()</script>')
+  }catch(e){
+   res.statusCode=400
+   res.setHeader('Content-Type','text/plain; charset=utf-8')
+   return res.end(e.message.startsWith('Unexpected')?'Ошибка авторизации':e.message)
+  }
+ }
  if(req.method==='GET'){
   const file=path==='/'?'index.html':path.slice(1)
   if(!Object.hasOwn(types,file)){res.statusCode=404;return res.end()}
@@ -51,7 +70,8 @@ export async function handler(req,res){
  check(req.method==='POST'&&req.headers.origin===origin&&req.headers['content-type']==='application/json','Недопустимый источник')
  const token=hash(req.headers.authorization||''),now=Date.now()
  const user=stmt('SELECT users.* FROM users JOIN sessions ON uid=id WHERE key=? AND expires>?').get(token,now)
- if(path==='/api/init')return send({ids,ai:!!E.OPENAI_API_KEY,user:user?{id:user.id,name:user.name,avatar:user.avatar}:null})
+ const info=local?.info(user,token)
+ if(path==='/api/init')return send({ids,...info,ai:!!E.OPENAI_API_KEY||!!info?.models.length,user:user?{id:user.id,name:user.name,avatar:user.avatar}:null})
  const auth=['/api/register','/api/login','/api/oauth'].includes(path)
  check(user||auth,'Войдите в аккаунт')
  const limit=path==='/api/solve'?32000000:500000
@@ -79,7 +99,13 @@ export async function handler(req,res){
   return send({ticket})
  }
  const uid=user.id
- if(path==='/api/logout'){stmt('DELETE FROM sessions WHERE key=?').run(token);return send({})}
+ if(path==='/api/logout'){local?.disconnect(token);stmt('DELETE FROM sessions WHERE key=?').run(token);return send({})}
+ if(local&&path==='/api/connect'){
+  const flow=local.begin(d.type,user,token)
+  res.setHeader('Set-Cookie','astra_flow='+flow.cookie+'; Max-Age=600; Path=/auth; HttpOnly; SameSite=Lax')
+  return send({url:flow.url})
+ }
+ if(local&&path==='/api/disconnect'){local.disconnect(token);return send({})}
  if(path==='/api/profile'){
   const avatar=clean(d.avatar,150000)
   check(!avatar||/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(avatar),'Формат аватара')
@@ -122,7 +148,8 @@ export async function handler(req,res){
  let result
  if(path==='/api/import')result=validate(JSON.parse(d.content))
  else{
- check(E.OPENAI_API_KEY,'OpenAI API пока не подключён')
+ const personal=local?.request(token,d.model,d.mode==='Быстро')
+ check(personal||E.OPENAI_API_KEY,'Подключи ChatGPT в профиле')
  check(Array.isArray(d.files)&&d.files.length<=21&&d.files.filter(f=>!f.manual).length<=20&&d.files.filter(f=>f.manual).length<=1,'Допустимо 20 вложений и методичка')
  for(const f of d.files)check(typeof f.data==='string'&&/^data:(image\/jpeg|application\/pdf);base64,[A-Za-z0-9+/=]+$/.test(f.data),'Недопустимый файл')
  check((clean(d.question,9000)||d.files.some(f=>!f.manual))&&String(d.question||'').length<=9000,'Добавьте условие')
@@ -132,10 +159,10 @@ export async function handler(req,res){
  let charged=false
  function reserve(){
  const total=stmt('SELECT coalesce(sum(calls),0) AS total FROM costs WHERE month=?').get(month).total
- check(total<Number(E.MAX_CALLS||0),'Месячный бюджет запросов исчерпан или не установлен')
+ check(personal||total<Number(E.MAX_CALLS||0),'Месячный бюджет запросов исчерпан или не установлен')
  stmt('INSERT INTO costs VALUES(?,?,?,1)').run(uid,month,charged?0:cost);charged=true
  }
- result=await solve(d,stage=>event({stage}),controller.signal,reserve,template?.[1])
+ result=await solve(d,stage=>event({stage}),controller.signal,reserve,template?.[1],personal||fetch)
  }
  const item={id:random().slice(0,24),ts:Date.now(),grade,topic:clean(d.topic),template:template?.[2]==='compact'||d.template==='Последовательно'?'compact':'classic',source:path==='/api/import'?'import':'openai',tasks:result.tasks.map(t=>({condition:t.condition,given:t.given,find:t.find,work:t.work,answer:t.answer,drawing:t.drawing}))}
  stmt('INSERT INTO work VALUES(?,?,?,?)').run(item.id,uid,item.ts,JSON.stringify(item))

@@ -23,8 +23,13 @@ export async function identity({service,code,verifier},redirect_uri){
  if(!key||alg!=='RS256'||!verify('RSA-SHA256',Buffer.from(h+'.'+p),createPublicKey({key,format:'jwk'}),Buffer.from(s,'base64url'))||claim.iss!==c.issuer||String(claim.aud)!==c.id||!(claim.exp>Date.now()/1000)||!claim.sub)throw Error('Вход не подтверждён')
  return {login:service+':'+claim.sub,name:claim.name||'Ученик'}
 }
-let token,until=0
+let token,until=0,local
+export function attachLocal(service){local=service}
 async function sheets(path,values){
+ if(local?.table()){
+  const access=await local.googleToken()
+  return json('https://sheets.googleapis.com/v4/spreadsheets/'+local.table()+'/values/'+path,{method:values?'POST':'GET',headers:{Authorization:'Bearer '+access,'Content-Type':'application/json'},body:values?JSON.stringify({values:[values]}):undefined})
+ }
  const time=Math.floor(Date.now()/1000)
  if(until<time){
   const k=JSON.parse(readFileSync(E.SERVICE_FILE,'utf8'))
@@ -37,12 +42,12 @@ async function sheets(path,values){
  return json('https://sheets.googleapis.com/v4/spreadsheets/'+E.SHEET_ID+'/values/'+path,{method:values?'POST':'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:values?JSON.stringify({values:[values]}):undefined})
 }
 export async function admin(user){
- if(!E.SHEET_ID)return {allowed:E.HOST!=='0.0.0.0',plan:'Личный',limit:Infinity,rules:[],codes:[]}
+ if(!E.SHEET_ID&&!local?.table())return {allowed:!E.HOST||E.HOST==='127.0.0.1',plan:'Личный',limit:Infinity,rules:[],codes:[]}
  const {valueRanges:[users,templates,codes]}=await sheets('batchGet?ranges=Users!A2:F&ranges=Templates!A2:C&ranges=Codes!A2:D')
  let row=users.values?.find(x=>x[0]===user.id)
  if(!row){await sheets('Users!A:F:append?valueInputOption=RAW',[user.id,user.name,'off','Базовый','','']);row=[]}
  return {blocked:row[2]==='block',allowed:row[2]==='on'&&(!row[5]||Date.parse(row[5])>Date.now()),plan:row[3]||'Базовый',limit:row[4]==='∞'||!row[4]?Infinity:Number(row[4]),rules:templates.values||[],codes:codes.values||[]}
 }
 export async function report(id,job,text){
- if(E.SHEET_ID)await sheets('Reports!A:D:append?valueInputOption=RAW',[new Date().toISOString(),id,job,text])
+ if(E.SHEET_ID||local?.table())await sheets('Reports!A:D:append?valueInputOption=RAW',[new Date().toISOString(),id,job,text])
 }

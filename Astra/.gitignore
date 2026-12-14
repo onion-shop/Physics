@@ -1,0 +1,7 @@
+.env
+*.db*
+*.json
+*.pem
+*.key
+*credentials*
+!public/manifest.json
