@@ -1,11 +1,11 @@
 'use strict'
 ;(()=>{
-const el=id=>document.getElementById(id),sky=el('sky'),stage=el('titleScene'),intro=el('intro'),film=el('portal'),arrival=el('arrival'),skip=el('skip')
+const el=id=>document.getElementById(id),sky=el('sky'),stage=el('titleScene'),intro=el('intro'),arrival=el('arrival'),skip=el('skip')
 const pet=document.querySelector('#brand img'),root=document.documentElement
-let width,height,stars,frame,last=0,playing=false,started,callback,portalStart,failed
+let width,height,stars,frame,last=0,playing=false,started,callback,portalStart
 const clamp=x=>Math.min(1,Math.max(0,x)), smooth=x=>x*x*(3-2*x)
 function fit(canvas,w,h){
- const res=Math.min(devicePixelRatio,2)
+ const res=Math.min(4,Math.max(devicePixelRatio,Math.min(3840/w,2160/h,2)))
  canvas.width=w*res;canvas.height=h*res;canvas.getContext('2d').scale(res,res)
 }
 function size(){
@@ -15,6 +15,33 @@ function size(){
  stars=Array.from({length:Math.round(width*height/1550)},(_,i)=>[random()*width,random()*height,random()*.85+.18,random()*7,i%38===0])
  window.motion()
 }
+function scene(){
+ const worker=new Worker(new URL('terrain.js?v=2',document.baseURI))
+ const lunar=el('lunar'),clouds=el('clouds')
+ worker.onmessage=({data:{type,w,h,p}})=>{
+  const surface=type==='moon'?lunar:clouds
+  surface.width=w;surface.height=h
+  surface.getContext('2d').putImageData(new ImageData(p,w,h),0,0)
+  if(type==='moon'){
+   document.dispatchEvent(new Event('lunarready'))
+   if(w===4096)worker.terminate()
+  }
+ }
+ worker.postMessage(['moon',512,512]);worker.postMessage(['clouds',960,540])
+ worker.postMessage(['clouds',3840,2160]);worker.postMessage(['moon',4096,4096])
+}
+scene()
+const aura=el('aura')
+let timer
+function light(e){
+ if(e.target.closest('.composer,dialog,input,textarea,#intro')||root.classList.contains('still')){aura.style.opacity=0;return}
+ aura.style.transform='translate3d('+e.clientX+'px,'+e.clientY+'px,0)'
+ aura.style.opacity=e.type==='pointerdown'?1:.58
+ clearTimeout(timer);timer=setTimeout(()=>aura.style.opacity=0,e.pointerType==='touch'?520:1400)
+}
+document.addEventListener('pointermove',light,{passive:true})
+document.addEventListener('pointerdown',light,{passive:true})
+document.addEventListener('pointerleave',()=>aura.style.opacity=0)
 function glint(c,x,y,r){
  c.save()
  const glow=c.createRadialGradient(x,y,0,x,y,r)
@@ -85,13 +112,30 @@ function write(c,t){
  c.restore()
 }
 function warp(c,t){
- const zoom=1+Math.pow(clamp((t-1950)/1150),5)*18
- c.save();c.translate(width/2,height/2);c.fillStyle='white'
- for(let i=1;i<2000;i++){
-  const p=i/2000,r=p*height*.44*zoom,a=p*6.8+i%4*1.571-t*.002+Math.sin(i*28)*.2
-  c.globalAlpha=clamp(t/750)*(.5+.43*Math.cos(i))
-  c.fillRect(Math.cos(a)*r,Math.sin(a)*r,zoom,zoom)
+ const speed=clamp((t-2080)/880), zoom=1+Math.pow(speed,3)*10
+ c.save();c.translate(width/2,height/2);c.globalCompositeOperation='lighter'
+ const R=Math.min(height*.47,width*.58)
+ const shine=(r,alpha)=>{
+  const g=c.createRadialGradient(0,0,0,0,0,r)
+  g.addColorStop(0,'#fff');g.addColorStop(.24,'#c9d6ff96');g.addColorStop(1,'#879dc900')
+  c.globalAlpha=clamp(alpha);c.fillStyle=g;c.fillRect(-r,-r,r*2,r*2)
  }
+ shine(R*zoom*.6,clamp((t-380)/950)*.35)
+ c.fillStyle='#cedcff';c.strokeStyle='#e2e8ff'
+ for(let i=1;i<3100;i++){
+  const p=i/3100,j=Math.sin(i*579.34),r=(p+.047*j)*R*zoom
+  const a=p*5.5+i%4*1.571-t*.00195+Math.sin(i*28)*(.12+.46*p)
+  const x=Math.cos(a)*r,y=Math.sin(a)*r
+  if(Math.abs(x)>width*.65||Math.abs(y)>height*.65)continue
+  c.globalAlpha=clamp((t-(1-p)*560)/430)*(.53+.45*j)*(1-p*.86)
+  const size=(.33+1.6*j*j)*zoom*.72
+  if(speed>.05||i%5===0){
+   c.lineWidth=size;c.beginPath();c.moveTo(x,y)
+   c.lineTo(x*(1+speed*.46)-y*.026,y*(1+speed*.46)+x*.026);c.stroke()
+  }else c.fillRect(x,y,size,size)
+ }
+ shine(R*zoom*.19,(t-650)/680)
+ if(speed>.24)shine(Math.max(width,height)*speed*1.23,speed**3)
  c.restore()
 }
 function tick(now){
@@ -99,15 +143,25 @@ function tick(now){
  const c=stage.getContext('2d'),t=now-started
  if(t<7366){night(c,t);write(c,t)}
  else{
-  if(!portalStart){portalStart=now;film.play().catch(()=>failed=true)}
-  let elapsed=now-portalStart
-  if(elapsed>900&&film.currentTime<.02||elapsed>4400&&!film.ended)failed=true
-  let v=failed?elapsed:film.currentTime*1000
-  if(failed){night(c,t);warp(c,v)}
-  film.style.opacity=failed?0:clamp(v/115)
-  if(v>2890||film.ended){
+  if(!portalStart)portalStart=now
+  let v=now-portalStart
+  if(v<3400){night(c,t);warp(c,v)}
+  if(v>2890){
    if(!arrival.dataset.start)arrival.dataset.start=String(now)
    const age=now-Number(arrival.dataset.start),u=clamp(age/450)
+   if(!arrival.querySelector('canvas')){
+    const dest=document.createElement('canvas'),source=el('lunar')
+    dest.width=dest.height=source.width;dest.getContext('2d').drawImage(source,0,0,dest.width,dest.height)
+    arrival.firstElementChild.append(dest)
+    const cloud=document.createElement('canvas')
+    cloud.width=3840;cloud.height=2160
+    cloud.getContext('2d').drawImage(el('clouds'),0,0,3840,2160)
+    arrival.prepend(cloud)
+    const starsLayer=document.createElement('canvas')
+    starsLayer.width=sky.width;starsLayer.height=sky.height
+    starsLayer.getContext('2d').drawImage(sky,0,0)
+    arrival.prepend(starsLayer)
+   }
    arrival.style.opacity=u;arrival.style.transform='scale('+(1+.11*clamp(age/2900))+')'
    arrival.style.filter='brightness('+(1+3*(1-u))+')'
    arrival.lastElementChild.style.clipPath='inset(0 '+(100-100*clamp((age-450)/670))+'% 0 '+clamp((age-2100)/480)*100+'%)'
@@ -118,15 +172,15 @@ function tick(now){
 }
 function end(skipped=false){
  if(!playing)return
- playing=false;film.pause();intro.hidden=true
+ playing=false;intro.hidden=true;arrival.querySelectorAll("canvas").forEach(c=>c.remove())
  for(const part of document.querySelectorAll('header,main')){part.inert=false;if(!root.classList.contains('still'))part.animate([{opacity:0,transform:'translateY(12px)',filter:'blur(8px)'},{opacity:1,transform:'none',filter:'none'}],{duration:540,easing:'ease-out'})}
  callback?.(skipped)
 }
 window.welcome=done=>{
  if(playing)return
- playing=true;started=performance.now();callback=done;portalStart=0;failed=false
- arrival.removeAttribute('data-start');arrival.style.opacity=film.style.opacity=0
- intro.hidden=false;film.muted=true;film.load()
+ playing=true;started=performance.now();callback=done;portalStart=0
+ arrival.removeAttribute('data-start');arrival.style.opacity=0
+ intro.hidden=false
  for(const part of document.querySelectorAll('header,main'))part.inert=true
  skip.focus({preventScroll:true});requestAnimationFrame(tick)
 }

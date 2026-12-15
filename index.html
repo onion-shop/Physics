@@ -3,15 +3,14 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#06060b">
 <title>Quenty — задачи по физике</title>
-<link rel="icon" href="mark.svg?v=q1"><link rel="stylesheet" href="style.css?v=q1">
-<link rel="preload" href="moon.jpg" as="image">
-<script defer src="config.js"></script><script defer src="space.js?v=q1"></script><script defer src="app.js?v=q1"></script>
+<link rel="icon" href="mark.svg?v=q2"><link rel="stylesheet" href="style.css?v=q2">
+<script defer src="config.js?v=q2"></script><script defer src="space.js?v=q2"></script><script defer src="app.js?v=q2"></script>
 </head>
-<body>
-<div class="landscape" aria-hidden="true"><div class="cloud left"></div><div class="cloud right"></div><div class="cloud base"></div></div>
+<body class="locked">
+<div class="landscape" aria-hidden="true"><canvas id="clouds"></canvas></div><div id="aura"></div>
 <canvas id="sky" aria-hidden="true"></canvas>
 <header>
-<button id="brand" title="На главную"><img class="pet" src="mark.svg?v=q1" alt="">Quenty</button>
+<button id="brand" title="На главную"><img class="pet" src="mark.svg?v=q2" alt="">Quenty</button>
 <nav aria-label="Меню">
 <button data-act="history" data-icon="clock" title="История"><span>История</span></button>
 <button data-act="library" data-icon="book" title="Справочник"></button>
@@ -20,9 +19,10 @@
 </nav>
 </header>
 <main>
-<section id="home">
+<section id="gate" aria-live="polite"><p id="gateStatus">Открываю Quenty…</p></section>
+<section id="home" inert>
 <div class="hero">
-<div class="moon" aria-hidden="true"></div>
+<div class="moon" aria-hidden="true"><canvas id="lunar"></canvas></div>
 <h1>Какую задачу решим?</h1>
 </div>
 <div id="drafts" hidden></div>
@@ -31,7 +31,7 @@
 <div class="line">
 <button data-act="attach" data-icon="plus" title="Добавить фото, файл или задачу" aria-expanded="false"></button>
 <textarea id="question" placeholder="Напиши условие или добавь фото" rows="1" maxlength="9000" aria-label="Условие задачи"></textarea>
-<button id="mode" data-act="mode" data-icon="star" title="Параметры решения"></button>
+<button id="mode" data-act="mode" data-icon="star" title="Скорость решения и время ожидания"></button>
 <button data-act="voice" id="mic" data-icon="mic" title="Голосовой ввод" aria-pressed="false"></button>
 <button id="go" data-act="solve" data-icon="arrow" title="Решить"></button>
 </div>
@@ -61,7 +61,6 @@
 
 <div id="intro" hidden role="dialog" aria-label="Знакомство с Quenty" aria-modal="true">
 <canvas id="titleScene"></canvas>
-<video id="portal" muted playsinline preload="none" src="portal.mp4"></video>
 <div id="arrival"><div class="moon"></div><strong>Добро пожаловать в Quenty</strong></div>
 <button id="skip">Пропустить <span>›</span></button>
 </div>

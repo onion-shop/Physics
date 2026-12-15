@@ -13,12 +13,13 @@ button svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.6
 h1,h2,h3,p{margin:0}p{color:var(--sub);line-height:1.6}h2{font-size:23px;font-weight:580;letter-spacing:-.04em}
 .landscape,#sky{pointer-events:none;position:fixed;inset:0;width:100%;height:100%;z-index:-1;overflow:hidden}
 .landscape{background:var(--air);z-index:-2}
-.cloud{position:absolute;background:url(moon.jpg) no-repeat;background-size:100% auto;opacity:.82;mix-blend-mode:screen;animation:drift 38s ease-in-out infinite alternate}
-.left{bottom:-1%;left:-2%;width:max(98vw,960px);aspect-ratio:16/9;mask-image:radial-gradient(ellipse 42% 52% at left bottom,#000 48%,transparent 99%);transform-origin:bottom left}
-.right{top:-5%;right:-2%;width:max(82vw,870px);aspect-ratio:16/9;mask-image:radial-gradient(ellipse 45% 51% at right top,#000 30%,transparent 100%);transform-origin:top right;opacity:.68}
-.base{bottom:-2%;right:-2%;width:max(105vw,960px);aspect-ratio:16/9;mask-image:radial-gradient(ellipse 32% 32% at right bottom,#000 36%,transparent);transform-origin:bottom right}
-@keyframes drift{to{transform:scale(1.055)}}
-.light .cloud{filter:grayscale(1) brightness(2.6);mix-blend-mode:screen;opacity:1}
+#clouds,#arrival>canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#clouds{opacity:.9;animation:drift 35s ease-in-out infinite alternate}
+@keyframes drift{to{transform:scale(1.05) translateX(.6%)}}
+.light #clouds{filter:grayscale(1) brightness(3.1);mix-blend-mode:screen;opacity:1}
+#aura{position:fixed;left:-125px;top:-125px;width:250px;height:250px;background:radial-gradient(circle,#fff6,rgba(204,222,255,.17) 11%,transparent 66%);opacity:0;pointer-events:none;transition:opacity .55s;z-index:-1}
+.light #aura{background:radial-gradient(circle,#fff,#a2bfff70 16%,transparent 66%)}
+.moon canvas{width:100%;height:100%;display:block}
 header,nav,#brand,.options,.line,.row,.top,#dictation,#drafts,.tools,.tabs{display:flex;align-items:center}
 header{padding:24px clamp(22px,3vw,60px);justify-content:space-between;gap:6px;min-height:90px}
 #brand{font-size:25px;letter-spacing:-1.3px;font-weight:640;padding:0;gap:9px}
@@ -30,7 +31,7 @@ nav{gap:6px}nav button{font-size:14px;padding:11px;color:var(--ink);font-weight:
 main{width:100%;flex:1;display:grid;place-items:center;grid-template-columns:minmax(0,1fr);padding:15px 24px clamp(68px,13vh,145px)}
 #home{width:min(808px,100%);text-align:center;position:relative}
 .hero{margin-bottom:34px}
-.moon{width:var(--moon);aspect-ratio:1;border-radius:50%;margin:0 auto 30px;background:url(moon.jpg) 50% 48.02% / 593% auto;box-shadow:0 0 42px #cfdeff20,0 0 130px #b7c8ff23;filter:brightness(1.14);animation:float 7s ease-in-out infinite alternate}
+.moon{width:var(--moon);aspect-ratio:1;border-radius:50%;margin:0 auto 30px;box-shadow:0 0 42px #cfdeff20,0 0 130px #b7c8ff23;filter:brightness(1.14);animation:float 7s ease-in-out infinite alternate}
 .light .moon{filter:grayscale(1) brightness(1.38);opacity:.83;box-shadow:0 0 40px #fff,0 0 110px #fff}
 @keyframes float{to{transform:translateY(-7px)}}
 h1{font-size:clamp(34px,3.55vw,54px);line-height:1.16;font-weight:495;letter-spacing:-.043em;text-wrap:balance}
@@ -117,18 +118,15 @@ details p{padding:2px 0 14px}
 #notice{position:fixed;bottom:5%;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--flip);padding:12px 20px;border-radius:16px;z-index:15;width:max-content;max-width:92%;font-size:14px;box-shadow:var(--shadow)}
 @media(hover:hover){button:hover,#panel>button:not(.primary):hover,#mode:hover,a:hover{background:var(--hover);color:var(--ink)}#brand:hover{background:transparent}#account:hover{transform:translateY(-2px)}#go:hover,.primary:hover{background:#3367f2;transform:scale(1.045)}.entry:hover{background:var(--hover)}}
 
-#intro,#titleScene,#arrival,#portal{position:fixed;inset:0;width:100%;height:100%;z-index:10}
+#intro,#titleScene,#arrival{position:fixed;inset:0;width:100%;height:100%;z-index:10}
 #intro{background:linear-gradient(#05050a,#070810 51%,#0f1930);color:white;overflow:hidden}
 #skip{position:absolute;z-index:11;right:24px;bottom:max(24px,env(safe-area-inset-bottom));font-size:14px;color:#fffd;background:#0a0d16a1}
 #skip span{font-size:20px;line-height:1}
-#portal{object-fit:cover;opacity:0}
-#arrival{background:#070910 url(moon.jpg) center/cover no-repeat;opacity:0;text-align:center;display:grid;place-items:center}
-#arrival .moon{display:none}
+#arrival{background:linear-gradient(#05050a,#070810 51%,#0f1930);opacity:0;text-align:center;display:grid;place-items:center}
+#arrival .moon{display:block;width:min(30vh,39vw);margin:0;filter:none;opacity:1;box-shadow:0 0 70px #dce1ff1f}
 #arrival strong{display:block;position:absolute;top:69%;font-size:clamp(23px,3.3vw,54px);padding:0 6vw;letter-spacing:-.04em;font-weight:540;text-shadow:0 2px 15px #000;line-height:1.2;text-wrap:balance}
 @media(max-aspect-ratio:1/1){
 #arrival{background:linear-gradient(#05050a,#070810 51%,#0f1930)}
-#arrival:before,#arrival:after{content:'';position:absolute;inset:0;background:url(moon.jpg) left bottom / auto 88% no-repeat;mask-image:linear-gradient(transparent 62%,black)}
-#arrival:after{background-position:right top;mask-image:linear-gradient(black,transparent 41%)}
 #arrival .moon{display:block;filter:brightness(1.1);opacity:1;width:min(44vw,30vh);box-shadow:0 0 90px #fff2}
 #arrival strong{z-index:1;top:65%}
 }
@@ -162,7 +160,7 @@ dialog:has(.diagram){width:min(95vw,1050px)}
 header{padding:18px 15px;min-height:74px}#brand{font-size:21px;gap:6px;letter-spacing:-.95px}#brand img{width:32px;height:32px}nav{gap:0}nav button{padding:10px;gap:0}nav button span{display:none}#account{padding:9px 16px;margin-left:5px;font-size:13px}
 main{padding:10px 15px max(86px,14svh)}
 h1{font-size:clamp(24px,7vw,37px)}.hero{margin-bottom:26px}.moon{margin-bottom:25px}
-.left{width:163vw;bottom:0}.right{width:144vw;top:-1%;opacity:.39}.base{width:165vw;bottom:0}
+#clouds{width:149%;left:-24%;height:78%;top:22%;mask-image:linear-gradient(transparent,black 35%)}
 .composer{border-radius:29px;padding:13px 10px 9px}.line{flex-wrap:wrap;gap:0}.line #question{order:-1;flex:0 0 100%;font-size:16px;margin:2px 0 12px;padding:5px 9px}.line button{width:42px;height:42px}.line #mode{font-size:14px;padding:0 5px}#mic{margin-left:auto}
 .options{gap:1px;margin-top:12px;font-size:13px}.options button{padding:9px}
 #dictation{gap:5px;font-size:13px;padding-left:4px}#dictation time{font-size:12px}
@@ -185,3 +183,28 @@ h1{font-size:clamp(24px,7vw,37px)}.hero{margin-bottom:26px}.moon{margin-bottom:2
 .hint{text-align:center}
 #dictation:not([hidden])~#attach{display:none}
 #skip:focus:not(:focus-visible){outline:none}
+
+.locked #home,.locked nav{display:none!important}
+.locked #brand{pointer-events:none}
+#gate{width:min(404px,100%);display:grid;gap:15px;justify-items:stretch;text-align:center;position:relative;padding:26px;border-radius:32px;background:color-mix(in srgb,var(--panel) 82%,transparent);backdrop-filter:blur(20px);border:1px solid var(--edge);box-shadow:var(--shadow);overflow:hidden}
+#gate h1{font-size:clamp(26px,5vw,36px);margin-top:7px;letter-spacing:-.05em}
+#gate form{gap:10px}#gate input{height:50px;border-radius:18px;font-size:16px;padding:12px 17px}
+#gate .primary{height:48px;font-weight:550}
+#gate small{line-height:1.55;font-size:13px}
+#gate small button{padding:0;font:inherit;color:var(--tint)}
+#gateMessage:empty{display:none}#gateMessage{font-size:14px;color:var(--tint)}
+#loginCode{text-align:center;letter-spacing:.5em}
+#gate .row button{color:var(--tint);font-size:13px;padding:7px}
+#googleChoice{display:grid;justify-items:center;min-height:40px}
+#googleChoice:after{content:'или';color:var(--sub);font-size:13px;margin-top:12px}
+#panel .speed{display:grid;gap:3px;justify-content:start;padding:13px 18px;text-align:left;border:1px solid transparent}
+#panel .speed b{font-weight:550}#panel .speed small{font-weight:400;font-size:13px}
+#panel .speed.active{border-color:var(--tint)}
+#account{padding:0;min-width:42px;height:42px;border-radius:50%}
+@media(max-width:550px){#gate{padding:21px 16px}#account{height:36px;min-width:36px}}
+
+.gateMoon{width:clamp(64px,11vh,98px);aspect-ratio:1;margin:0 auto;border-radius:50%;box-shadow:0 0 42px #bdd4ff3d}
+.gateMoon canvas{width:100%;height:100%;display:block}
+.light .gateMoon{filter:brightness(1.37)}
+@media(max-height:680px){.gateMoon{display:none}}
+#gate:has(#googleChoice:not([hidden])){gap:12px}
