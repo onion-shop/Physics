@@ -353,3 +353,49 @@ html.light{background-color:#e3ecfe}
  }
  #clouds{display:none}
 }
+
+/* Restrict drifting texture to the cloud banks. The centre of the sky stays still. */
+@media(max-aspect-ratio:3/4) and (prefers-reduced-motion:no-preference){
+ html:not(.still):not(.light) .landscape::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:center / cover no-repeat url("clouds-portrait.webp");
+  mask-image:radial-gradient(ellipse at 3% 95%,black 7%,transparent 34%),
+             radial-gradient(ellipse at 100% 92%,black 5%,transparent 26%),
+             radial-gradient(ellipse at 100% 22%,black 4%,transparent 24%);
+  transform-origin:center;
+  animation:cloud-drift 54s ease-in-out infinite alternate;
+ }
+}
+@keyframes cloud-drift{
+ from{transform:translate3d(-1px,1px,0) scale(1.012);opacity:.28}
+ to{transform:translate3d(3px,-3px,0) scale(1.025);opacity:.60}
+}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.still) .hero #lunar{animation:lunar-rotation 3600s linear infinite}
+}
+@keyframes lunar-rotation{to{transform:rotate(360deg)}}
+
+#job .nebula{
+ width:min(204px,60vw);margin-bottom:20px;
+ border-radius:50%;
+ background:radial-gradient(circle,#6889e234 0%,#4970d318 38%,transparent 70%);
+}
+#job .nebula .pet{
+ width:27%;transform:translateY(-2px);animation:pet-hover 4.5s ease-in-out infinite;
+ filter:drop-shadow(0 0 16px #809fff90);
+}
+.light #job .nebula .pet{filter:brightness(.13)}
+.orbit-ring{
+ position:absolute;inset:12%;border-radius:50%;
+ border:1px solid #8bafff31;border-top-color:#c3d6ffad;
+ animation:orbit-ring 9s linear infinite;
+}
+.orbit-ring:nth-child(2){inset:5%;border-top-color:#98a8e7a0;animation-duration:15s;animation-direction:reverse}
+.orbit-ring:nth-child(3){inset:0;border-style:dotted;border-top-color:#bac8ff;animation-duration:24s}
+.orbit-star{position:absolute;top:15%;right:15%;font-size:14px;color:var(--tint);animation:breathe 3s ease-in-out infinite}
+@keyframes orbit-ring{to{transform:rotate(360deg)}}
+@keyframes pet-hover{50%{transform:translateY(3px);opacity:.85}}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.still) #result:not([hidden]){animation:appear .38s ease-out}
+ html:not(.still) #go:active{transform:scale(.88)}
+}

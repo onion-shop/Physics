@@ -89,7 +89,7 @@ function settings(){
  const tabs='<div class="tabs">'+['Вид','Задачи','Ввод'].map((s,i)=>btn('tab'+i,s,category===i?'active':'')).join('')+'</div>'
  const groups=[
  select('theme','Тема интерфейса',['Тёмная','Светлая','Системная'])+select('paper','Фон решения',['Светлая','Тёмная'])+toggle('showMoon','Луна на главной')+toggle('motion','Плавные анимации')+btn('replay','Посмотреть приветствие'),
- select('grade','Класс',choices.grade)+select('topic','Тема',choices.topic)+select('template','Оформление',['Две колонки','Последовательно',...(plan.templates||[])])+
+ toggle('localSolver','Ollama на этом компьютере')+select('grade','Класс',choices.grade)+select('topic','Тема',choices.topic)+select('template','Оформление',['Две колонки','Последовательно',...(plan.templates||[])])+
  '<label>Учебник<input data-pref="book" maxlength="160" placeholder="Автор, класс, издание" value="'+esc(prefs.book)+'"></label>'+btn('method',manual?'Убрать методичку · '+manual.name:'Прикрепить методичку PDF'),
  toggle('enter','Отправлять по Enter с компьютера')+toggle('contrast','Увеличивать контраст снимков')+toggle('erase','Убирать фото после решения')+(staticSite?toggle('keep','Сохранять историю на устройстве'):'')+'<p>Для новой строки нажми Shift + Enter. Диктовка использует распознавание речи браузера.</p>']
  dialog('Настройки',tabs+groups[category]+btn('install','Установить приложение')+btn('close','Готово','primary'))
@@ -503,7 +503,7 @@ function readLocal(){
 actions.history=()=>{if(controller)return notice('Дождись решения или отмени запрос');items=readLocal();historyList()}
 actions.clear=()=>dialog('Очистить историю?','<p>Сохранённые решения этого аккаунта в браузере будут удалены.</p>'+btn('clearYes','Удалить решения','primary')+btn('history','Отмена'))
 actions.clearYes=()=>{localStorage.removeItem(historyKey());actions.history()}
-let originalTask,activeJob
+let originalTask,activeJob,localJob=false
 function storeItem(data){
  const rows=readLocal().filter(x=>x.ts!==data.ts)
  localStorage.setItem(historyKey(),JSON.stringify([data,...rows]))
@@ -512,7 +512,23 @@ function timeBudget(){
  return Number(prefs.seconds)||({Быстро:30,Авто:90,Точно:180}[prefs.mode]||90)
 }
 function orbit(){
- return '<div class="orbit" aria-hidden="true"><img src="mark.svg" class="pet" alt=""><div>'+['Δ','ω','λ','∫','F = ma'].map((x,i)=>'<i style="--i:'+i+'">'+x+'</i>').join('')+'</div></div>'
+ return '<div class="orbit nebula" aria-hidden="true"><span class="orbit-ring"></span><span class="orbit-ring"></span><span class="orbit-ring"></span><img src="mark.svg" class="pet" alt=""><b class="orbit-star">✦</b></div>'
+}
+async function solveLocally(input,signal){
+ let response
+ try{
+  response=await fetch('http://127.0.0.1:24731/solve',{
+   method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',
+   redirect:'error',referrerPolicy:'no-referrer',signal,
+   body:JSON.stringify({input,ticket:getTicket()})
+  })
+ }catch(error){
+  if(signal.aborted)throw error
+  throw Error('Нет связи с локальной Ollama. Запусти Quenty-Ollama и разреши доступ к локальной сети для сайта.')
+ }
+ const result=await response.json()
+ if(!response.ok||result.error)throw Error(result.error||'Локальный сервер отклонил запрос.')
+ return result
 }
 actions.solve=async()=>{
  if(controller||!user)return
@@ -523,6 +539,7 @@ actions.solve=async()=>{
  const input={question:q.value.trim(),grade:prefs.grade,mode:prefs.mode,seconds,book:prefs.book,template:prefs.template,topic:prefs.topic,files:manual?[...files,manual]:files.slice(),jobId:randomId()}
  const task=controller=new AbortController(),owner=user
  activeJob=input.jobId
+ localJob=!!prefs.localSolver
  screen('job')
  $('job').innerHTML=orbit()+'<h2 id="stage">Разбираю условие</h2><p id="decision"></p><small aria-live="off" id="duration"></small>'+btn('cancel','Остановить')
  let start=Date.now(),limit=seconds,poll,expired=false,deadline,budgetSet=false
@@ -542,11 +559,11 @@ actions.solve=async()=>{
   }catch{}
   if(controller===task&&!task.signal.aborted)poll=setTimeout(check,2400)
  }
- $('decision').textContent=input.mode+' · отправляю задание'
+ $('decision').textContent=localJob?'Ollama · решаю на этом компьютере':input.mode+' · отправляю задание'
  tick();const clock=setInterval(tick,1000)
- arm((seconds+25000)*1000);poll=setTimeout(check,1400)
+ arm((seconds+25000)*1000);if(!localJob)poll=setTimeout(check,1400)
  try{
-  const r=await cloud('solve',input,task.signal)
+  const r=localJob?await solveLocally(input,task.signal):await cloud('solve',input,task.signal)
   if(user!==owner||task.signal.aborted)return
   user.used=r.used
   originalTask={ts:r.item.ts,...input,files:prefs.erase?[]:input.files.filter(f=>!f.manual),hadFiles:!!files.length}
@@ -560,11 +577,12 @@ actions.solve=async()=>{
    if(!task.signal.aborted)cloud('me',deviceData()).then(r=>{if(user===owner)user.used=r.user.used}).catch(()=>{})
    dialog(navigator.onLine?'Решение не получено':'Нет подключения','<p>'+esc(msg)+'</p>'+btn('close','К условию','primary')+btn('retryTask','Попробовать снова'))
   }
- }finally{clearInterval(clock);clearTimeout(poll);clearTimeout(deadline);controller=null;activeJob=null;$('job').replaceChildren()}
+ }finally{clearInterval(clock);clearTimeout(poll);clearTimeout(deadline);controller=null;activeJob=null;localJob=false;$('job').replaceChildren()}
 }
 actions.retryTask=()=>{close();return actions.solve()}
 actions.cancel=()=>{
  if(!controller||controller.signal.aborted)return
+ if(localJob){controller.abort();return}
  const pending=cloud('cancel',{jobId:activeJob})
  controller.abort()
  pending.then(r=>{if(!r.ok)notice('Задание уже завершено. Проверь счётчик в профиле.')}).catch(()=>notice('Сервер не подтвердил остановку.'))

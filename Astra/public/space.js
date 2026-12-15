@@ -36,7 +36,6 @@ function scene(){
  worker.postMessage(['moon',4096,4096])
 }
 try{scene()}catch{el('lunar').closest('.moon').hidden=true}
-const aura=el('aura')
 matchMedia('(orientation: portrait)').addEventListener('change',()=>{
  if(matchMedia('(max-aspect-ratio: 3/4)').matches)return
  const w=new Worker(new URL('terrain.js?v=3',document.baseURI))
@@ -45,16 +44,6 @@ matchMedia('(orientation: portrait)').addEventListener('change',()=>{
  }
  w.postMessage(innerHeight>innerWidth?['clouds',2160,3840]:['clouds',3840,2160])
 })
-let timer
-function light(e){
- if(e.target.closest('.composer,dialog,input,textarea,#intro')||root.classList.contains('still')){aura.style.opacity=0;return}
- aura.style.transform='translate3d('+e.clientX+'px,'+e.clientY+'px,0)'
- aura.style.opacity=e.type==='pointerdown'?1:.58
- clearTimeout(timer);timer=setTimeout(()=>aura.style.opacity=0,e.pointerType==='touch'?520:1400)
-}
-document.addEventListener('pointermove',light,{passive:true})
-document.addEventListener('pointerdown',light,{passive:true})
-document.addEventListener('pointerleave',()=>aura.style.opacity=0)
 function glint(c,x,y,r){
  c.save()
  const glow=c.createRadialGradient(x,y,0,x,y,r)
