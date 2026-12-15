@@ -1,6 +1,6 @@
 'use strict'
 ;(()=>{
-const el=id=>document.getElementById(id),sky=el('sky'),stage=el('titleScene'),intro=el('intro'),arrival=el('arrival'),skip=el('skip')
+const el=id=>document.getElementById(id),sky=el('sky'),stage=el('titleScene'),intro=el('intro'),arrival=el('arrival')
 const pet=document.querySelector('#brand img'),root=document.documentElement
 let width,height,stars,frame,last=0,playing=false,started,callback,portalStart
 const clamp=x=>Math.min(1,Math.max(0,x)), smooth=x=>x*x*(3-2*x)
@@ -16,7 +16,7 @@ function size(){
  window.motion()
 }
 function scene(){
- const worker=new Worker(new URL('terrain.js?v=2',document.baseURI))
+ const worker=new Worker(new URL('terrain.js?v=3',document.baseURI))
  const lunar=el('lunar'),clouds=el('clouds')
  worker.onmessage=({data:{type,w,h,p}})=>{
   const surface=type==='moon'?lunar:clouds
@@ -27,11 +27,19 @@ function scene(){
    if(w===4096)worker.terminate()
   }
  }
- worker.postMessage(['moon',512,512]);worker.postMessage(['clouds',960,540])
- worker.postMessage(['clouds',3840,2160]);worker.postMessage(['moon',4096,4096])
+ const phone=innerHeight>innerWidth
+ worker.postMessage(['moon',512,512]);worker.postMessage(phone?['clouds',540,960]:['clouds',960,540])
+ worker.postMessage(phone?['clouds',2160,3840]:['clouds',3840,2160]);worker.postMessage(['moon',4096,4096])
 }
-scene()
+try{scene()}catch{el('lunar').closest('.moon').hidden=true}
 const aura=el('aura')
+matchMedia('(orientation: portrait)').addEventListener('change',()=>{
+ const w=new Worker(new URL('terrain.js?v=3',document.baseURI))
+ w.onmessage=({data:{w:width,h,p}})=>{
+  const c=el('clouds');c.width=width;c.height=h;c.getContext('2d').putImageData(new ImageData(p,width,h),0,0);w.terminate()
+ }
+ w.postMessage(innerHeight>innerWidth?['clouds',2160,3840]:['clouds',3840,2160])
+})
 let timer
 function light(e){
  if(e.target.closest('.composer,dialog,input,textarea,#intro')||root.classList.contains('still')){aura.style.opacity=0;return}
@@ -140,23 +148,18 @@ function warp(c,t){
 }
 function tick(now){
  if(!playing)return
- const c=stage.getContext('2d'),t=now-started
+ const c=stage.getContext('2d'),t=(now-started)*1.24
  if(t<7366){night(c,t);write(c,t)}
  else{
   if(!portalStart)portalStart=now
-  let v=now-portalStart
+  let v=(now-portalStart)*1.24
   if(v<3400){night(c,t);warp(c,v)}
   if(v>2890){
    if(!arrival.dataset.start)arrival.dataset.start=String(now)
    const age=now-Number(arrival.dataset.start),u=clamp(age/450)
    if(!arrival.querySelector('canvas')){
-    const dest=document.createElement('canvas'),source=el('lunar')
-    dest.width=dest.height=source.width;dest.getContext('2d').drawImage(source,0,0,dest.width,dest.height)
-    arrival.firstElementChild.append(dest)
-    const cloud=document.createElement('canvas')
-    cloud.width=3840;cloud.height=2160
-    cloud.getContext('2d').drawImage(el('clouds'),0,0,3840,2160)
-    arrival.prepend(cloud)
+    arrival.firstElementChild.append(el('lunar'))
+    arrival.prepend(el('clouds'))
     const starsLayer=document.createElement('canvas')
     starsLayer.width=sky.width;starsLayer.height=sky.height
     starsLayer.getContext('2d').drawImage(sky,0,0)
@@ -170,11 +173,14 @@ function tick(now){
  }
  requestAnimationFrame(tick)
 }
-function end(skipped=false){
+function end(){
  if(!playing)return
- playing=false;intro.hidden=true;arrival.querySelectorAll("canvas").forEach(c=>c.remove())
+ playing=false;intro.hidden=true
+ document.querySelector('.hero .moon').append(el('lunar'))
+ document.querySelector('.landscape').append(el('clouds'))
+ arrival.querySelectorAll("canvas").forEach(c=>c.remove())
  for(const part of document.querySelectorAll('header,main')){part.inert=false;if(!root.classList.contains('still'))part.animate([{opacity:0,transform:'translateY(12px)',filter:'blur(8px)'},{opacity:1,transform:'none',filter:'none'}],{duration:540,easing:'ease-out'})}
- callback?.(skipped)
+ callback?.()
 }
 window.welcome=done=>{
  if(playing)return
@@ -182,9 +188,8 @@ window.welcome=done=>{
  arrival.removeAttribute('data-start');arrival.style.opacity=0
  intro.hidden=false
  for(const part of document.querySelectorAll('header,main'))part.inert=true
- skip.focus({preventScroll:true});requestAnimationFrame(tick)
+ intro.focus({preventScroll:true});requestAnimationFrame(tick)
 }
-skip.onclick=()=>end(true);document.addEventListener('keydown',e=>{if(playing&&e.key==='Escape')end(true)})
 window.drawPath=()=>{
  const graph=el('trail');if(!graph)return
  fit(graph,640,220)

@@ -64,7 +64,7 @@ document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-act]')
  if(!b)return
  const action=b.dataset.act
- if(!user&&!['close','privacy','changeMail'].includes(action))return
+ if(!user&&!['close','privacy','changeMail'].includes(action))return signIn()
  if(action==='close'){waiting=false;return close()}
  if(action==='mode')return actions.mode()
  if(action in choices)return dialog({grade:'Класс',topic:'Тема задачи',mode:'Режим решения'}[action],choices[action].map((x,i)=>btn('pick'+action+i,(x===prefs[action]?'✓  ':'')+x+(action==='grade'?' класс':''),x===prefs[action]?'active':'')).join('')+(''))
@@ -264,17 +264,18 @@ actions.snap=()=>{
 const endpoint=window.QUENTY_URL
 const staticSite=true
 const gate=$('gate')
-const lunarDisk=$('lunar')
+const auth=$('auth'),entry=$('entry')
 let authSerial=0,pendingEmail='',countdown
 function lockUI(){
  document.body.classList.add('locked')
- gate.hidden=false
- $('home').inert=true
- $('account').textContent='Войти'
+ q.readOnly=true
+ $('account').textContent='Войти в аккаунт'
+ $('account').title='Войти в аккаунт'
+ $('account').setAttribute('aria-label','Войти в аккаунт')
  $('keys').hidden=true
 }
 function unlocked(person){
- document.querySelector('.hero .moon').append(lunarDisk)
+ auth.close();q.readOnly=false
  ++authSerial;clearInterval(countdown)
  user=person
  gate.hidden=true;gate.replaceChildren()
@@ -309,51 +310,92 @@ async function cloud(action,data={},signal){
  }
  return response
 }
+let googleLoaded,preparing,refreshAt=0,signing=false
+const googleArea=$('gsi'),retry=$('retryGoogle'),gMessage=$('googleMessage')
+function libraryGoogle(){
+ if(window.google?.accounts?.id)return Promise.resolve()
+ if(!googleLoaded)googleLoaded=new Promise((resolve,reject)=>{
+  const lib=document.createElement('script')
+  lib.src='https://accounts.google.com/gsi/client?hl=ru'
+  const timeout=setTimeout(()=>reject(Error('Google не отвечает.')),14000)
+  lib.onload=()=>{clearTimeout(timeout);resolve()}
+  lib.onerror=()=>{clearTimeout(timeout);reject(Error('Google недоступен.'))}
+  document.head.append(lib)
+ }).catch(e=>{googleLoaded=null;throw e})
+ return googleLoaded
+}
+async function prepareGoogle(){
+ if(preparing||Date.now()<refreshAt)return
+ preparing=true
+ retry.disabled=true;retry.textContent='Подключаем Google…'
+ retry.hidden=false;googleArea.replaceChildren()
+ try{
+  const [data]=await Promise.all([cloud('start',{},AbortSignal.timeout(16000)),libraryGoogle()])
+  if(!data.client)throw Error('Google недоступен.')
+  google.accounts.id.initialize({client_id:data.client,nonce:data.nonce,auto_select:false,callback:async ({credential})=>{
+   if(user||signing||!auth.open||entry.hidden)return
+   const serial=authSerial
+   signing=true;refreshAt=0;gMessage.textContent='Проверяю вход…'
+   try{await finishLogin('google',{credential},serial)}
+   catch(e){if(serial===authSerial)gMessage.textContent=e.message}
+   finally{signing=false;if(!user)prepareGoogle()}
+  }})
+  const width=Math.min(320,innerWidth-72)
+  $('methods').style.width=width+'px'
+  google.accounts.id.renderButton(googleArea,{theme:'outline',size:'large',text:'signin_with',shape:'pill',width,locale:'ru'})
+  const frame=googleArea.querySelector('iframe')
+  if(!frame)throw Error('Нет связи с Google.')
+  await new Promise((ok,bad)=>{
+   const id=setTimeout(()=>bad(Error('Google не отвечает.')),12000)
+   frame.addEventListener('load',()=>{clearTimeout(id);ok()},{once:true})
+  })
+  retry.hidden=true
+  refreshAt=Date.now()+480000
+ }catch{
+  googleArea.replaceChildren();retry.disabled=false;retry.textContent='Подключить Google заново'
+ }finally{preparing=false}
+}
+retry.onclick=prepareGoogle
+setInterval(()=>{if(!user&&!document.hidden&&auth.open&&!entry.hidden&&refreshAt&&Date.now()>=refreshAt)prepareGoogle()},20000)
+function clearLogin(){
+ ++authSerial;clearInterval(countdown);gMessage.textContent=''
+ gate.replaceChildren();gate.hidden=true;entry.hidden=false
+}
+$('dismiss').onclick=()=>auth.close()
+auth.onclose=()=>{clearLogin();pendingEmail=''}
 function signIn(){
- lockUI()
+ if(user||!$('intro').hidden)return
+ clearLogin()
+ if(!auth.open)auth.showModal()
+ $('dismiss').focus({preventScroll:true})
+ prepareGoogle()
+}
+q.onclick=()=>{if(!user)signIn()}
+q.addEventListener('keydown',e=>{if(!user&&e.key!=='Tab'&&e.key!=='Escape'){e.preventDefault();signIn()}})
+$('useMail').onclick=()=>{
  const serial=++authSerial
- clearInterval(countdown)
- gate.innerHTML='<div class="gateMoon" aria-hidden="true"></div><h1>Вход в Quenty</h1><p>Личный помощник по физике</p><div id="googleChoice" hidden></div><form id="enterMail"><input name="email" type="email" required autocomplete="email" placeholder="Электронная почта" aria-label="Электронная почта" maxlength="180" value="'+esc(pendingEmail)+'"><button class="primary">Получить код</button></form><p id="gateMessage" role="status"></p><small>Первый вход создаст аккаунт. <a style="color:var(--tint)" href="privacy.html" target="_blank" rel="noopener">Политика конфиденциальности</a></small>'
- gate.querySelector('.gateMoon').append(lunarDisk)
- const message=$('gateMessage')
- const form=$('enterMail')
- let busy=false
- const error=e=>{if(serial===authSerial)message.textContent=e.message}
+ entry.hidden=true;gate.hidden=false
+ gate.innerHTML='<h2>Вход по почте</h2><p>Пришлём шестизначный код</p><form id="enterMail"><input name="email" type="email" required autocomplete="email" placeholder="Электронная почта" aria-label="Электронная почта" maxlength="180" value="'+esc(pendingEmail)+'"><button class="primary">Получить код</button></form><p id="gateMessage" role="status"></p>'+btn('changeMail','Другой способ входа')
+ const form=$('enterMail'),message=$('gateMessage')
+ form.elements.email.focus()
  form.onsubmit=async e=>{
-  e.preventDefault();if(busy)return
-  busy=true;form.querySelector('button').disabled=true;message.textContent='Отправляю письмо…'
+  e.preventDefault()
+  const b=form.querySelector('button');if(b.disabled)return
+  b.disabled=true;message.textContent='Отправляю письмо…'
   pendingEmail=form.elements.email.value.trim()
   try{await cloud('send',{email:pendingEmail});if(serial===authSerial)codeScreen()}
-  catch(err){error(err);form.querySelector('button').disabled=false;busy=false}
+  catch(err){message.textContent=err.message;b.disabled=false}
  }
- cloud('start').then(async data=>{
-  if(!data.client)return
-  if(!window.google?.accounts?.id)await new Promise((ok,bad)=>{
-   const library=document.createElement('script')
-   library.onload=ok;library.onerror=()=>bad(Error('Google недоступен. Используй вход по почте.'))
-   library.src='https://accounts.google.com/gsi/client?hl=ru'
-   document.head.append(library)
-  })
-  if(serial!==authSerial)return
-  const area=$('googleChoice')
-  area.hidden=false
-  google.accounts.id.initialize({client_id:data.client,nonce:data.nonce,auto_select:false,callback:async ({credential})=>{
-   if(serial!==authSerial||busy)return
-   busy=true;message.textContent='Проверяю вход…'
-   try{await finishLogin('google',{credential},serial)}catch(e){if(serial===authSerial){signIn();$('gateMessage').textContent=e.message}}
-  }})
-  google.accounts.id.renderButton(area,{theme:document.documentElement.classList.contains('light')?'outline':'filled_black',size:'large',text:'continue_with',shape:'pill',width:Math.min(348,innerWidth-74),locale:'ru'})
- }).catch(error)
 }
 async function finishLogin(action,data,serial){
  const r=await cloud(action,data)
- if(serial!==authSerial)return
+ if(serial!==authSerial||!auth.open)return
  sessionStorage.quentySession=r.ticket
  pendingEmail='';unlocked(r.user)
 }
 function codeScreen(){
  const serial=++authSerial
- gate.innerHTML='<h1>Проверь почту</h1><p>Отправили код на '+esc(pendingEmail)+'</p><form><input id="loginCode" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="000000" maxlength="6" pattern="[0-9]{6}" aria-label="Шестизначный код" required><button class="primary">Войти</button></form><p id="gateMessage" role="status">Код действует 10 минут.</p><div class="row">'+btn('changeMail','Другая почта')+'<button id="resend" disabled>Ещё раз через 60 с</button></div>'
+ gate.innerHTML='<h2>Проверь почту</h2><p>Отправили код на '+esc(pendingEmail)+'</p><form><input id="loginCode" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="000000" maxlength="6" pattern="[0-9]{6}" aria-label="Шестизначный код" required><button class="primary">Войти</button></form><p id="gateMessage" role="status">Код действует 10 минут.</p><div class="row">'+btn('changeMail','Другая почта')+'<button id="resend" disabled>Ещё раз через 60 с</button></div>'
  const form=gate.querySelector('form'),code=$('loginCode'),msg=$('gateMessage'),resend=$('resend')
  code.focus()
  const start=Date.now()
@@ -370,7 +412,7 @@ function codeScreen(){
   try{await finishLogin('confirm',{email:pendingEmail,code:code.value},serial)}catch(e){msg.textContent=e.message;b.disabled=false;code.select()}
  }
 }
-actions.changeMail=signIn
+actions.changeMail=()=>{if($('loginCode')){clearInterval(countdown);$('useMail').click()}else signIn()}
 actions.privacy=()=>dialog('Данные аккаунта','<p>Для входа Quenty сохраняет в закрытой Google Таблице адрес почты, идентификатор Quenty, способ и даты входа, доступ и счётчики запросов. Владелец сервиса видит эти записи.</p><p>Задачи, фотографии и методички при отправке передаются через Google Apps Script в OpenAI. Не добавляй личные данные. Текст решений хранится в этом браузере до 7 дней, если история включена. Диктовку обрабатывает служба браузера.</p><p><a style="color:var(--tint)" href="privacy.html" target="_blank" rel="noopener">Политика конфиденциальности</a></p>'+btn('close','Понятно','primary'))
 actions.account=()=>{
  if(!user)return signIn()
@@ -383,11 +425,12 @@ actions.logout=async()=>{
  try{await done}catch{notice('Выход на устройстве выполнен. Сервер не подтвердил завершение сеанса.')}
 }
 async function startCloud(){
+ const serial=authSerial
  if(sessionStorage.quentySession){
-  try{const r=await cloud('me');return unlocked(r.user)}
+  try{const r=await cloud('me');if(serial===authSerial)return unlocked(r.user)}
   catch{sessionStorage.removeItem('quentySession')}
  }
- signIn()
+ if(!user)prepareGoogle()
 }
 function historyKey(){return 'quenty.history.'+user.id}
 function readLocal(){
@@ -512,6 +555,7 @@ const solveCurrent=actions.solve
 actions.solve=async()=>{if($('go').disabled)return;endVoice(false);saveDraft();$('go').disabled=true;try{await solveCurrent()}finally{$('go').disabled=false}}
 
 lockUI()
-if(!localStorage.quentySeen&&prefs.motion){
- welcome(()=>{localStorage.quentySeen='1';startCloud()})
-}else startCloud()
+welcome(()=>{
+ if(!user)setTimeout(()=>{if(!user&&!auth.open)signIn()},650)
+})
+startCloud()
