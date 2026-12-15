@@ -3,22 +3,30 @@
 <link rel="preconnect" href="https://accounts.google.com"><link rel="preconnect" href="https://script.google.com">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#06060b">
+<link rel="manifest" href="/Physics/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/Physics/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Quenty">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="katex.min.css"><script defer src="katex.min.js"></script>
 <title>Quenty — задачи по физике</title>
-<link rel="icon" href="mark.svg?v=q3"><link rel="stylesheet" href="style.css?v=q3">
-<script defer src="config.js?v=q3"></script><script defer src="space.js?v=q3"></script><script defer src="app.js?v=q3"></script>
+<link rel="icon" href="mark.svg?v=q4"><link rel="stylesheet" href="style.css?v=q4">
+<script defer src="config.js?v=q4"></script><script defer src="space.js?v=q4"></script><script defer src="app.js?v=q4"></script>
 </head>
 <body class="locked">
-<div class="landscape" aria-hidden="true"><canvas id="clouds"></canvas></div><div id="aura"></div>
+<div class="landscape" aria-hidden="true"><div class="sky" id="clouds" aria-hidden="true"><div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div></div></div><div id="aura"></div>
 <canvas id="sky" aria-hidden="true"></canvas>
 <header>
-<button id="brand" title="На главную"><img class="pet" src="mark.svg?v=q3" alt="">Quenty</button>
+<button id="brand" title="На главную"><img class="pet" src="mark.svg?v=q4" alt="">Quenty</button>
 <nav aria-label="Меню">
 <button data-act="history" data-icon="clock" title="История"><span>История</span></button>
 <button data-act="library" data-icon="book" title="Справочник"></button>
 <button data-act="settings" data-icon="settings" title="Настройки"></button>
 <button id="account" data-act="account">Войти</button>
-</nav>
+<button id="register" data-act="register">Зарегистрироваться</button></nav>
 </header>
+<div id="net" hidden role="status"><span id="netText"></span><button id="reconnect">Повторить</button></div>
+<div id="upgrade" hidden role="status">Доступна новая версия <button data-act="refreshPwa">Обновить</button></div>
 <main>
 <section id="home">
 <div class="hero">
@@ -48,6 +56,7 @@
 <button data-act="grade" data-icon="cap" id="grade"></button>
 <button data-act="topic" data-icon="atom" id="topic"></button>
 </div>
+<button id="startTask" data-act="solve">Начать решение <span aria-hidden="true">→</span></button>
 </section>
 <section hidden id="job" aria-live="polite"></section>
 <section hidden id="result"></section>
@@ -61,7 +70,7 @@
 
 <dialog id="auth" aria-labelledby="gateTitle">
 <button id="dismiss" aria-label="Закрыть вход" data-icon="close"></button>
-<img class="pet" src="mark.svg?v=q3" alt="">
+<img class="pet" src="mark.svg?v=q4" alt="">
 <div id="entry">
 <h2 id="gateTitle">Вход в Quenty</h2>
 <p>Войдите, чтобы решать задачи по физике</p>

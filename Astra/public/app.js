@@ -21,10 +21,10 @@ const icon=name=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[n
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 document.querySelectorAll('[data-icon]').forEach(b=>{b.innerHTML=icon(b.dataset.icon)+b.innerHTML;if(b.title)b.setAttribute('aria-label',b.title)})
 const choices={grade:['7','8','9','10','11'],topic:['Авто','Механика','Давление','Тепловые явления','Электричество','Магнетизм','Оптика','Колебания и волны','Атомная физика'],mode:['Авто','Быстро','Точно']}
-const prefs={enter:true,keep:true,showMoon:true,grade:'9',topic:'Авто',seconds:'',mode:'Авто',theme:'Тёмная',paper:'Светлая',motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,contrast:true,erase:true,book:'',template:'Две колонки',...JSON.parse(localStorage.astraPrefs||'{}')}
+const prefs={enter:true,keep:true,showMoon:true,grade:'9',topic:'Авто',seconds:'',mode:'Авто',theme:'Тёмная',paper:'Светлая',motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,contrast:true,erase:true,book:'',template:'Две колонки',...(()=>{try{return JSON.parse(localStorage.astraPrefs||'{}')}catch{return {}}})()}
 const system=matchMedia('(prefers-color-scheme: light)')
 function update(){
- localStorage.astraPrefs=JSON.stringify(prefs)
+ try{localStorage.astraPrefs=JSON.stringify(prefs)}catch{}
  document.documentElement.classList.toggle('light',prefs.theme==='Светлая'||prefs.theme==='Системная'&&system.matches)
  document.querySelector('.hero .moon').hidden=!prefs.showMoon
  document.querySelector('meta[name=theme-color]').content=document.documentElement.classList.contains('light')?'#e3ecfe':'#06060b'
@@ -64,7 +64,10 @@ document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-act]')
  if(!b)return
  const action=b.dataset.act
- if(!user&&!['close','privacy','changeMail'].includes(action))return signIn()
+ if(action==='register')return signIn('Регистрация')
+ if(!user&&!['close','privacy','changeMail','install','refreshPwa'].includes(action))return signIn()
+ const event=({history:'История',clearYes:'Очистка истории',settings:'Настройки',save:'Сохранение',copy:'Копирование',share:'Поделиться',print:'Печать'})[action]
+ if(event)track(event)
  if(action==='close'){waiting=false;return close()}
  if(action==='mode')return actions.mode()
  if(action in choices)return dialog({grade:'Класс',topic:'Тема задачи',mode:'Режим решения'}[action],choices[action].map((x,i)=>btn('pick'+action+i,(x===prefs[action]?'✓  ':'')+x+(action==='grade'?' класс':''),x===prefs[action]?'active':'')).join('')+(''))
@@ -75,12 +78,12 @@ $('brand').onclick=()=>{if(user&&currentScreen!=='job'){screen('home');resize()}
 const listButton=(key,title,symbol)=>'<button data-act="'+key+'">'+icon(symbol)+esc(title)+'</button>'
 actions.library=()=>dialog('Справочник','<div class="list">'+listButton('formulas','Формулы','formula')+listButton('units','Конвертер единиц','swap')+listButton('faq','Помощь','help')+'</div>')
 actions.mode=()=>{
- const descriptions=['Баланс скорости и проверки','Короткий ответ с пересчётом формул','Дополнительная проверка условия и решения']
+ const descriptions=['По сложности условия с объяснением выбора','Один проход, проверка упрощена','Независимый пересчёт и сверка ответов']
  const speeds=choices.mode.map((x,i)=>'<button data-act="speed'+i+'" class="speed '+(prefs.mode===x?'active':'')+'" aria-pressed="'+(prefs.mode===x)+'"><b>'+x+'</b><small>'+descriptions[i]+'</small></button>').join('')
  const times=[['','По режиму'],[30,'30 секунд'],[60,'1 минута'],[120,'2 минуты'],[180,'3 минуты']].map(([n,label])=>'<option value="'+n+'" '+(String(n)===String(prefs.seconds)?'selected':'')+'>'+label+'</option>').join('')
  dialog('Скорость решения',speeds+'<label>Сколько ждать ответ<select data-pref="seconds">'+times+'</select></label><p>Ответ появится, как только будет готов. Лимит сервера может быть короче. При остановке ожидания начатый запрос может быть учтён.</p>'+btn('close','Готово','primary'))
 }
-choices.mode.forEach((v,i)=>actions['speed'+i]=()=>{prefs.mode=v;update();actions.mode()})
+choices.mode.forEach((v,i)=>actions['speed'+i]=()=>{prefs.mode=v;track('Смена режима');update();actions.mode()})
 let category=0
 function settings(){
  const tabs='<div class="tabs">'+['Вид','Задачи','Ввод'].map((s,i)=>btn('tab'+i,s,category===i?'active':'')).join('')+'</div>'
@@ -89,7 +92,7 @@ function settings(){
  select('grade','Класс',choices.grade)+select('topic','Тема',choices.topic)+select('template','Оформление',['Две колонки','Последовательно',...(plan.templates||[])])+
  '<label>Учебник<input data-pref="book" maxlength="160" placeholder="Автор, класс, издание" value="'+esc(prefs.book)+'"></label>'+btn('method',manual?'Убрать методичку · '+manual.name:'Прикрепить методичку PDF'),
  toggle('enter','Отправлять по Enter с компьютера')+toggle('contrast','Увеличивать контраст снимков')+toggle('erase','Убирать фото после решения')+(staticSite?toggle('keep','Сохранять историю на устройстве'):'')+'<p>Для новой строки нажми Shift + Enter. Диктовка использует распознавание речи браузера.</p>']
- dialog('Настройки',tabs+groups[category]+btn('close','Готово','primary'))
+ dialog('Настройки',tabs+groups[category]+btn('install','Установить приложение')+btn('close','Готово','primary'))
 }
 actions.settings=()=>{if(!modal.open)category=0;settings()}
 for(let i=0;i<3;i++)actions['tab'+i]=()=>{category=i;settings()}
@@ -234,7 +237,8 @@ async function add(list,isManual=false){
  const pdf=f.type==='application/pdf'
  if(!pdf&&(isManual||!f.type.startsWith('image/')))throw Error('Выберите фото или PDF')
  const file={name:f.name,data:pdf?await read(f):await jpeg(f),manual:isManual}
- if(dest.reduce((a,f)=>a+f.data.length,0)+file.data.length+(isManual?0:manual?.data.length||0)>31000000)throw Error('Суммарный размер вложений превышает 23 МБ')
+ if(file.data.length>=27000000)throw Error('Размер файла после преобразования превышает лимит')
+  if(dest.reduce((a,f)=>a+f.data.length,0)+file.data.length+(isManual?0:manual?.data.length||0)>31000000)throw Error('Суммарный размер вложений превышает 23 МБ')
  if(isManual){manual=file;category=1;settings()}else if(dest.length<20){dest.push(file);thumbs();renderDrafts()}
  }catch(e){notice(e.message)}
 }
@@ -269,9 +273,9 @@ let authSerial=0,pendingEmail='',countdown
 function lockUI(){
  document.body.classList.add('locked')
  q.readOnly=true
- $('account').textContent='Войти в аккаунт'
- $('account').title='Войти в аккаунт'
- $('account').setAttribute('aria-label','Войти в аккаунт')
+ $('account').textContent='Войти'
+ $('account').title='Войти'
+ $('account').setAttribute('aria-label','Войти')
  $('keys').hidden=true
 }
 function unlocked(person){
@@ -286,8 +290,9 @@ function unlocked(person){
  $('account').setAttribute('aria-label','Профиль')
  screen('home');resize()
 }
-function clearIdentity(){
- sessionStorage.removeItem('quentySession')
+function clearIdentity(remote=false){
+ originalTask=null
+ if(!remote)setTicket('')
  user=null;endVoice(false);stopCamera();close()
  files=[];manual=item=null;items=[];q.value='';drafts=[{text:'',files}];current=0
  $('result').replaceChildren();$('job').replaceChildren();thumbs();renderDrafts()
@@ -297,7 +302,7 @@ async function cloud(action,data={},signal){
  if(!endpoint)throw Error('Сервер регистрации ещё не подключён.')
  let response
  try{
-  const request=await fetch(endpoint,{method:'POST',redirect:'follow',credentials:'omit',referrerPolicy:'no-referrer',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...data,action,ticket:sessionStorage.quentySession||''}),signal:signal||AbortSignal.timeout(45000)})
+  const request=await fetch(endpoint,{method:'POST',redirect:'follow',credentials:'omit',referrerPolicy:'no-referrer',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...data,action,ticket:getTicket()}),signal:signal||AbortSignal.timeout(45000)})
   if(!request.ok)throw Error()
   response=await request.json()
  }catch(err){
@@ -305,8 +310,9 @@ async function cloud(action,data={},signal){
   throw Error('Нет связи с Quenty. Проверь интернет и повтори попытку.')
  }
  if(response.error){
-  if(user&&['Требуется вход.','Доступ закрыт администратором.'].includes(response.error)){clearIdentity();signIn()}
-  throw Error(response.error)
+  const expired=['Требуется вход.','Доступ закрыт администратором.'].includes(response.error)
+  if(user&&expired&&action!=='event'){clearIdentity();signIn()}
+  throw Object.assign(Error(response.error),{expired})
  }
  return response
 }
@@ -363,7 +369,11 @@ function clearLogin(){
 }
 $('dismiss').onclick=()=>auth.close()
 auth.onclose=()=>{clearLogin();pendingEmail=''}
-function signIn(){
+function signIn(intent='Вход'){
+ if(restoring)return notice('Проверяем вход…')
+ authIntent=intent
+ $('gateTitle').textContent=intent==='Регистрация'?'Регистрация в Quenty':'Вход в Quenty'
+ $('entry').querySelector('p').textContent=intent==='Регистрация'?'Подтверди почту, чтобы создать профиль':'Войди, чтобы решать задачи по физике'
  if(user||!$('intro').hidden)return
  clearLogin()
  if(!auth.open)auth.showModal()
@@ -388,9 +398,9 @@ $('useMail').onclick=()=>{
  }
 }
 async function finishLogin(action,data,serial){
- const r=await cloud(action,data)
+ const r=await cloud(action,{...data,...deviceData(),intent:authIntent})
  if(serial!==authSerial||!auth.open)return
- sessionStorage.quentySession=r.ticket
+ setTicket(r.ticket);net()
  pendingEmail='';unlocked(r.user)
 }
 function codeScreen(){
@@ -413,25 +423,73 @@ function codeScreen(){
  }
 }
 actions.changeMail=()=>{if($('loginCode')){clearInterval(countdown);$('useMail').click()}else signIn()}
-actions.privacy=()=>dialog('Данные аккаунта','<p>Для входа Quenty сохраняет в закрытой Google Таблице адрес почты, идентификатор Quenty, способ и даты входа, доступ и счётчики запросов. Владелец сервиса видит эти записи.</p><p>Задачи, фотографии и методички при отправке передаются через Google Apps Script в OpenAI. Не добавляй личные данные. Текст решений хранится в этом браузере до 7 дней, если история включена. Диктовку обрабатывает служба браузера.</p><p><a style="color:var(--tint)" href="privacy.html" target="_blank" rel="noopener">Политика конфиденциальности</a></p>'+btn('close','Понятно','primary'))
+actions.privacy=()=>dialog('Данные аккаунта','<p>Для входа Quenty сохраняет в закрытой Google Таблице адрес почты, идентификатор Quenty, способ и даты входа, доступ и счётчики запросов. Владелец сервиса видит эти записи, устройства и журнал операций без условий и ответов. Сеанс продлевается на 90 дней при использовании.</p><p>Задачи, фотографии и методички при отправке передаются через Google Apps Script в OpenAI. Не добавляй личные данные. Текст решений хранится в этом браузере до 7 дней, если история включена. Диктовку обрабатывает служба браузера.</p><p><a style="color:var(--tint)" href="privacy.html" target="_blank" rel="noopener">Политика конфиденциальности</a></p>'+btn('close','Понятно','primary'))
 actions.account=()=>{
  if(!user)return signIn()
- dialog('Профиль','<div class="empty"><img class="pet" src="mark.svg?v=q2" alt=""><h3>'+esc(user.email)+'</h3><p>Запросы за сегодня · '+esc(user.used)+' из '+esc(user.limit)+'</p></div>'+btn('privacy','Данные аккаунта')+btn('logout','Выйти'))
+ dialog('Профиль','<div class="empty"><img class="pet" src="mark.svg?v=q2" alt=""><h3>'+esc(user.email)+'</h3><p>Запросы за сегодня · '+esc(user.used)+' из '+esc(user.limit)+'</p></div>'+btn('history','История')+btn('settings','Настройки')+btn('install','Установить приложение')+btn('privacy','Данные аккаунта')+btn('logoutAll','Выйти на всех устройствах')+btn('logout','Выйти'))
 }
-actions.logout=async()=>{
- if(controller)controller.abort()
- const done=cloud('logout')
- clearIdentity();signIn()
- try{await done}catch{notice('Выход на устройстве выполнен. Сервер не подтвердил завершение сеанса.')}
+let restoring=false,authIntent='Вход',memoryTicket=''
+function getTicket(){
+ try{return localStorage.getItem('quentySession')||sessionStorage.getItem('quentySession')||memoryTicket}catch{return memoryTicket}
+}
+function setTicket(t){
+ memoryTicket=t
+ try{
+  sessionStorage.removeItem('quentySession')
+  if(t)localStorage.setItem('quentySession',t)
+  else localStorage.removeItem('quentySession')
+ }catch{if(t)notice('Браузер запретил запоминание входа на устройстве.')}
+}
+function randomId(n=16){return Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>x.toString(16).padStart(2,'0')).join('')}
+function deviceData(){return {device:['iPhone','iPad','Android','Windows','macOS','Linux'].find(x=>navigator.userAgent.includes(x==='macOS'?'Macintosh':x))||'Браузер',entropy:randomId(32)}}
+function track(event){if(user)cloud('event',{event}).catch(()=>{})}
+async function leave(all){
+ if(controller)actions.cancel()
+ if(all){
+  await cloud('logoutAll')
+  clearIdentity();signIn()
+ }else{
+  const done=cloud('logout')
+  clearIdentity();signIn()
+  try{await done}catch{notice('Выход на устройстве выполнен. Сервер не подтвердил завершение сеанса.')}
+ }
+}
+actions.logout=()=>leave(false)
+actions.logoutAll=()=>dialog('Выйти на всех устройствах?',btn('confirmLogout','Выйти везде','primary')+btn('close','Отмена'))
+actions.confirmLogout=()=>leave(true)
+function net(text=''){
+ $('net').hidden=!text;$('netText').textContent=text
 }
 async function startCloud(){
- const serial=authSerial
- if(sessionStorage.quentySession){
-  try{const r=await cloud('me');if(serial===authSerial)return unlocked(r.user)}
-  catch{sessionStorage.removeItem('quentySession')}
+ if(restoring)return
+ const ticket=getTicket()
+ if(ticket){
+  restoring=true;document.body.classList.add('checking')
+  const seq=authSerial
+  try{
+   const r=await cloud('me',deviceData())
+   if(seq!==authSerial||ticket!==getTicket())return
+   if(r.ticket)setTicket(r.ticket)
+   net();return unlocked(r.user)
+  }catch(e){
+   if(seq!==authSerial||ticket!==getTicket())return
+   if(!e.expired){net('Не удалось проверить вход. Сеанс сохранён.');return}
+   clearIdentity()
+  }finally{restoring=false;document.body.classList.remove('checking')}
  }
- if(!user)prepareGoogle()
+ prepareGoogle()
+ if($('intro').hidden&&!user)signIn()
 }
+$('reconnect').onclick=()=>{net();if(!user)startCloud();else if(!navigator.onLine)net('Нет подключения к интернету.')}
+addEventListener('offline',()=>net('Нет подключения. Условие останется на экране.'))
+addEventListener('online',()=>{net();if(!user&&getTicket())startCloud()})
+addEventListener('storage',e=>{
+ if(e.key!=='quentySession'&&e.key!==null)return
+ ++authSerial;memoryTicket=''
+ if(user||!e.newValue)clearIdentity(true)
+ if(getTicket())startCloud();else signIn()
+})
+
 function historyKey(){return 'quenty.history.'+user.id}
 function readLocal(){
  let list=[]
@@ -441,35 +499,92 @@ function readLocal(){
 actions.history=()=>{if(controller)return notice('Дождись решения или отмени запрос');items=readLocal();historyList()}
 actions.clear=()=>dialog('Очистить историю?','<p>Сохранённые решения этого аккаунта в браузере будут удалены.</p>'+btn('clearYes','Удалить решения','primary')+btn('history','Отмена'))
 actions.clearYes=()=>{localStorage.removeItem(historyKey());actions.history()}
+let originalTask,activeJob
+function storeItem(data){
+ const rows=readLocal().filter(x=>x.ts!==data.ts)
+ localStorage.setItem(historyKey(),JSON.stringify([data,...rows]))
+}
+function timeBudget(){
+ return Number(prefs.seconds)||({Быстро:30,Авто:90,Точно:180}[prefs.mode]||90)
+}
+function orbit(){
+ return '<div class="orbit" aria-hidden="true"><img src="mark.svg" class="pet" alt=""><div>'+['Δ','ω','λ','∫','F = ma'].map((x,i)=>'<i style="--i:'+i+'">'+x+'</i>').join('')+'</div></div>'
+}
 actions.solve=async()=>{
  if(controller||!user)return
  if(!q.value.trim()&&!files.length){q.focus();return notice('Добавь условие или фото')}
- const seconds=Number(prefs.seconds)||({'Быстро':30,'Авто':90,'Точно':180}[prefs.mode]||90)
- const input={question:q.value.trim(),grade:prefs.grade,mode:prefs.mode,seconds,book:prefs.book,template:prefs.template,topic:prefs.topic,files:manual?[...files,manual]:files}
- const task=controller=new AbortController()
+ if(!navigator.onLine)return net('Нет подключения. Условие сохранено в редакторе.')
+ navigator.vibrate?.(12)
+ const seconds=Math.min(prefs.mode==='Быстро'?30:prefs.mode==='Авто'?90:180,timeBudget())
+ const input={question:q.value.trim(),grade:prefs.grade,mode:prefs.mode,seconds,book:prefs.book,template:prefs.template,topic:prefs.topic,files:manual?[...files,manual]:files.slice(),jobId:randomId()}
+ const task=controller=new AbortController(),owner=user
+ activeJob=input.jobId
  screen('job')
- $('job').innerHTML='<canvas id="trail" aria-hidden="true"></canvas><h2>Решаю задачу</h2><p id="duration"></p>'+btn('cancel','Остановить ожидание')
- drawPath()
- let start=Date.now(),expired=false
- const tick=()=>{if($('duration'))$('duration').textContent=input.mode+' · '+Math.floor((Date.now()-start)/1000)+' с из '+seconds+' с'}
- tick()
- const clock=setInterval(tick,1000),timeout=setTimeout(()=>{expired=true;task.abort()},seconds*1000)
+ $('job').innerHTML=orbit()+'<h2 id="stage">Разбираю условие</h2><p id="decision"></p><small aria-live="off" id="duration"></small>'+btn('cancel','Остановить')
+ let start=Date.now(),limit=seconds,poll,expired=false,deadline
+ function arm(ms){clearTimeout(deadline);deadline=setTimeout(()=>{expired=true;actions.cancel()},ms)}
+ function tick(){if($('duration'))$('duration').textContent=Math.max(0,Math.floor((Date.now()-start)/1000))+' с · на решение до '+limit+' с'}
+ async function check(){
+  if(task.signal.aborted||controller!==task)return
+  try{
+   const r=await cloud('progress',{jobId:input.jobId},AbortSignal.timeout(11000))
+   if(controller!==task||task.signal.aborted)return
+   if(r.stage){
+    $('stage').textContent=r.stage
+    $('decision').textContent=r.mode+' · '+r.reason+(r.mode==='Быстро'?' · проверка упрощена':'')
+    limit=r.seconds
+    arm(Math.max(1,r.seconds-r.elapsed)*1000+12000)
+   }
+  }catch{}
+  if(controller===task&&!task.signal.aborted)poll=setTimeout(check,2400)
+ }
+ $('decision').textContent=input.mode+' · отправляю задание'
+ tick();const clock=setInterval(tick,1000)
+ arm((seconds+25000)*1000);poll=setTimeout(check,1400)
  try{
   const r=await cloud('solve',input,task.signal)
-  if(!user||task.signal.aborted)return
+  if(user!==owner||task.signal.aborted)return
   user.used=r.used
-  if(prefs.erase){files=[];thumbs()}
+  originalTask={ts:r.item.ts,...input,files:prefs.erase?[]:input.files.filter(f=>!f.manual),hadFiles:!!files.length}
+  if(prefs.erase){files=[];thumbs();saveDraft()}
   show(r.item)
-  if(prefs.keep)try{localStorage.setItem(historyKey(),JSON.stringify([r.item,...readLocal()]))}catch{notice('Не удалось сохранить решение в истории')}
+  if(prefs.keep)try{storeItem(r.item)}catch{notice('Не удалось сохранить решение в истории')}
  }catch(e){
-  if(user){
+  if(user===owner){
    screen('home')
-   const msg=expired?'Время ожидания истекло. Сервер может закончить начатый запрос.':task.signal.aborted?'Ожидание остановлено. Уже начатый запрос может быть учтён.':e.message
-   dialog('Решение не получено','<p>'+esc(msg)+'</p>'+btn('close','К условию','primary'))
+   const msg=expired?'Истекло время ожидания. Проверь подключение.':task.signal.aborted?'Остановка запрошена. Уже начатый вызов модели может завершиться.':e.message
+   dialog(navigator.onLine?'Решение не получено':'Нет подключения','<p>'+esc(msg)+'</p>'+btn('close','К условию','primary')+btn('retryTask','Попробовать снова'))
   }
- }finally{clearInterval(clock);clearTimeout(timeout);controller=null;$('job').replaceChildren()}
+ }finally{clearInterval(clock);clearTimeout(poll);clearTimeout(deadline);controller=null;activeJob=null;$('job').replaceChildren()}
 }
-actions.cancel=()=>controller?.abort()
+actions.retryTask=()=>{close();return actions.solve()}
+actions.cancel=()=>{
+ if(!controller||controller.signal.aborted)return
+ const pending=cloud('cancel',{jobId:activeJob})
+ controller.abort()
+ pending.then(r=>{if(!r.ok)notice('Задание уже завершено. Проверь счётчик в профиле.')}).catch(()=>notice('Сервер не подтвердил остановку.'))
+}
+function math(value){
+ const text=String(value||'')
+ return text.split(/(\$[^$\n]{1,1250}\$)/g).map((chunk,i)=>{
+  if(i%2&&window.katex)try{return katex.renderToString(chunk.slice(1,-1),{trust:false,throwOnError:true,maxSize:10,maxExpand:350})}catch{}
+  return esc(chunk)
+ }).join('')
+}
+function section(name,value){return value?'<div class="part"><b>'+name+'</b>'+math(value)+'</div>':''}
+function paper(t,i){
+ const detailed=t.si&&t.calculation
+ return '<article class="sheet '+(item.template==='compact'?'compact':'classic')+'"><section>'+section('Дано',t.given)+section('Найти',t.find)+section('Перевод в СИ',t.si)+'</section><section><strong>Решение'+(item.tasks.length>1?' № '+(i+1):'')+'</strong>'+diagram(t.drawing,i)+(detailed?section('Формулы',t.formulas)+section('Подстановка',t.substitution)+section('Расчёт',t.calculation):math(t.work))+(t.disputed?'<p class="dispute">Ответы не совпали. Результат предварительный.</p>':'')+'<div class="answer">'+section('Ответ',t.answer)+'</div>'+section('Проверка',t.verification)+section('Другой способ',t.alternative)+section('Сверка ответов',t.comparison)+section('Уверенность',t.confidence?t.confidence+' · '+t.why:'')+'</section></article>'
+}
+function currentText(){
+ const i=Array.from($('result').querySelectorAll('article')).findIndex(a=>!a.hidden)
+ const t=item.tasks[Math.max(0,i)]
+ return [t.condition,t.given,t.find,t.si,t.work,t.answer,t.verification,t.comparison,t.why].filter(Boolean).join('\n\n')
+}
+actions.copy=async()=>{await navigator.clipboard.writeText(currentText());notice('Решение скопировано')}
+actions.share=async()=>{if(!navigator.share)return actions.copy();try{await navigator.share({text:currentText(),title:'Quenty'})}catch(e){if(e.name!=='AbortError')notice('Не удалось поделиться решением')}}
+actions.save=()=>{storeItem(item);notice('Решение сохранено на этом устройстве')}
+
 function diagram(rows,id){
  if(!rows.length)return ''
  const marker='head'+id
@@ -484,7 +599,7 @@ function diagram(rows,id){
 actions.zoom=b=>{if(!modal.open)dialog('Чертёж',diagram(item.tasks[b.dataset.i].drawing,'large'))}
 function show(data){
  item=data;screen('result')
- $('result').innerHTML='<div class="tools">'+btn('new','Новая задача')+btn('again','Перепроверить')+(staticSite?'':btn('report','Сообщить об ошибке'))+btn('print','Печать / PDF','primary')+'</div><p class="tools">'+(data.source==='import'?'Ручной импорт · проверены выражения':'OpenAI · '+esc(data.mode)+' · доп. проверок '+esc(data.checks))+' · '+esc(data.grade)+' класс</p>'+data.tasks.map((t,i)=>'<article class="sheet '+(data.template==='compact'?'compact':'classic')+'"><section><strong>Дано</strong>'+esc(t.given)+'<br><br><strong>Найти</strong>'+esc(t.find)+'</section><section><strong>Решение'+(data.tasks.length>1?' № '+(i+1):'')+'</strong>'+diagram(t.drawing,i)+esc(t.work)+'<div class="answer">Ответ: '+esc(t.answer)+'</div></section></article>').join('')
+ $('result').innerHTML='<div class="tools">'+btn('new','Новая задача')+btn('print','Печать / PDF')+'</div><p class="tools">Готово · '+esc(data.mode)+' · '+esc(data.reason||(data.grade+' класс'))+(data.checks===0?' · проверка упрощена':' · проверок '+esc(data.checks))+'</p>'+data.tasks.map(paper).join('')+'<div class="tools resultTools">'+btn('copy','Копировать')+btn('share','Поделиться')+btn('save','Сохранить в историю')+btn('again','Решить заново точнее','primary')+'</div>'
  update()
  if(data.tasks.length>1){
   const bar=document.createElement('div');bar.className='tabs'
@@ -500,9 +615,13 @@ function show(data){
 actions.print=()=>print()
 actions.new=()=>{screen('home');if(q.value||files.length)actions.addDraft();resize();q.focus()}
 actions.again=()=>{
+ const source=originalTask?.ts===item.ts?originalTask:null
  screen('home');if((q.value||files.length)&&!actions.addDraft())return
- q.value=item.tasks.map(t=>t.condition).join('\n');prefs.grade=String(item.grade);prefs.topic=item.topic;update();screen('home');resize()
- notice('Проверь условие и нажми стрелку. Повторная проверка считается новым запросом.')
+ q.value=source?.question||item.tasks.map(t=>t.condition).join('\n')
+ prefs.grade=String(item.grade);prefs.topic=item.topic;prefs.mode='Точно';prefs.seconds=''
+ if(source?.files.length){files=source.files.slice();thumbs()}
+ saveDraft();update();resize();q.focus()
+ notice(source?.hadFiles&&!source.files.length?'Фото удалено согласно настройке. Проверь распознанное условие.':'Выбран точный режим. Проверь условие перед повторным запуском.')
 }
 function historyList(){
  const empty='<div class="empty"><img class="pet" src="mark.svg?v=q2" alt=""><h3>Решений пока нет</h3><p>'+(staticSite&&!prefs.keep?'Сохранение отключено в настройках ввода.':'Здесь появятся задачи, которые ты решишь за последние семь дней.')+'</p></div>'+btn('close','Понятно')
@@ -556,6 +675,30 @@ actions.solve=async()=>{if($('go').disabled)return;endVoice(false);saveDraft();$
 
 lockUI()
 welcome(()=>{
- if(!user)setTimeout(()=>{if(!user&&!auth.open)signIn()},650)
+ try{localStorage.setItem('quentyIntro','1')}catch{}
+ if(!user&&!restoring&&!getTicket())signIn()
 })
 startCloud()
+if(!navigator.onLine)net('Нет подключения к интернету.')
+let installEvent,waitingWorker,updating=false
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e})
+addEventListener('appinstalled',()=>{installEvent=null;track('Установка');notice('Quenty установлено')})
+actions.install=async()=>{
+ if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)return notice('Quenty уже открыто как приложение')
+ if(installEvent){const event=installEvent;installEvent=null;await event.prompt();await event.userChoice;return}
+ const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1
+ dialog('Установить Quenty','<p>'+(ios?'Открой сайт в Safari. Нажми «Поделиться», затем «На экран Домой» и «Добавить».':'В меню браузера выбери «Установить приложение» или «Добавить на главный экран». Если такого пункта нет, открой сайт в Chrome и проверь, не установлено ли приложение.')+'</p>'+btn('close','Понятно','primary'))
+}
+if('serviceWorker' in navigator){
+ navigator.serviceWorker.register('/Physics/sw.js',{scope:'/Physics/',updateViaCache:'none'}).then(reg=>{
+  const offer=()=>{if(reg.waiting&&navigator.serviceWorker.controller){waitingWorker=reg.waiting;$('upgrade').hidden=false}}
+  offer()
+  reg.addEventListener('updatefound',()=>reg.installing?.addEventListener('statechange',offer))
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})})
+ }).catch(()=>notice('Офлайн-режим недоступен. Проверь подключение.'))
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(updating)location.reload()})
+}
+actions.refreshPwa=()=>{
+ if(controller||files.length||q.value||drafts.some(x=>x.text||x.files.length))return notice('Заверши решение и сохрани черновики перед обновлением.')
+ if(waitingWorker){updating=true;waitingWorker.postMessage('update')}else location.reload()
+}
