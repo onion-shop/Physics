@@ -313,7 +313,7 @@ function signIn(){
  lockUI()
  const serial=++authSerial
  clearInterval(countdown)
- gate.innerHTML='<div class="gateMoon" aria-hidden="true"></div><h1>Вход в Quenty</h1><p>Личный помощник по физике</p><div id="googleChoice" hidden></div><form id="enterMail"><input name="email" type="email" required autocomplete="email" placeholder="Электронная почта" aria-label="Электронная почта" maxlength="180" value="'+esc(pendingEmail)+'"><button class="primary">Получить код</button></form><p id="gateMessage" role="status"></p><small>Первый вход создаст аккаунт. <button data-act="privacy">Какие данные сохраняются?</button></small>'
+ gate.innerHTML='<div class="gateMoon" aria-hidden="true"></div><h1>Вход в Quenty</h1><p>Личный помощник по физике</p><div id="googleChoice" hidden></div><form id="enterMail"><input name="email" type="email" required autocomplete="email" placeholder="Электронная почта" aria-label="Электронная почта" maxlength="180" value="'+esc(pendingEmail)+'"><button class="primary">Получить код</button></form><p id="gateMessage" role="status"></p><small>Первый вход создаст аккаунт. <a style="color:var(--tint)" href="privacy.html" target="_blank" rel="noopener">Политика конфиденциальности</a></small>'
  gate.querySelector('.gateMoon').append(lunarDisk)
  const message=$('gateMessage')
  const form=$('enterMail')
@@ -371,7 +371,7 @@ function codeScreen(){
  }
 }
 actions.changeMail=signIn
-actions.privacy=()=>dialog('Данные аккаунта','<p>Для входа Quenty сохраняет в закрытой Google Таблице адрес почты, идентификатор Quenty, способ и даты входа, доступ и счётчики запросов. Владелец сервиса видит эти записи.</p><p>Задачи, фотографии и методички при отправке передаются через Google Apps Script в OpenAI. Не добавляй личные данные. Текст решений хранится в этом браузере до 7 дней, если история включена. Диктовку обрабатывает служба браузера.</p>'+btn('close','Понятно','primary'))
+actions.privacy=()=>dialog('Данные аккаунта','<p>Для входа Quenty сохраняет в закрытой Google Таблице адрес почты, идентификатор Quenty, способ и даты входа, доступ и счётчики запросов. Владелец сервиса видит эти записи.</p><p>Задачи, фотографии и методички при отправке передаются через Google Apps Script в OpenAI. Не добавляй личные данные. Текст решений хранится в этом браузере до 7 дней, если история включена. Диктовку обрабатывает служба браузера.</p><p><a style="color:var(--tint)" href="privacy.html" target="_blank" rel="noopener">Политика конфиденциальности</a></p>'+btn('close','Понятно','primary'))
 actions.account=()=>{
  if(!user)return signIn()
  dialog('Профиль','<div class="empty"><img class="pet" src="mark.svg?v=q2" alt=""><h3>'+esc(user.email)+'</h3><p>Запросы за сегодня · '+esc(user.used)+' из '+esc(user.limit)+'</p></div>'+btn('privacy','Данные аккаунта')+btn('logout','Выйти'))
