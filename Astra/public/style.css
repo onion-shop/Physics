@@ -262,3 +262,12 @@ main{margin-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
 }
 @media(max-width:360px){.locked #brand{font-size:0}.locked nav{margin-left:auto}}
 @media(prefers-reduced-motion:reduce){.cloud{animation:none;left:10%}*,*:before,*:after{animation:none!important;transition:none!important}}
+
+:root{--night-cloud:rgb(180 195 255);--day-cloud:white}
+#swapIntent{font-size:14px;color:var(--tint);margin:0 auto 6px}
+#auth #entry small{display:block}
+#question{overflow-y:auto}
+#arrival .cloud,.landscape .cloud{background:var(--night-cloud);opacity:calc(var(--opacity) * .14)}
+.light .landscape .cloud{background:var(--day-cloud);opacity:calc(var(--opacity) * .85)}
+.c1{--opacity:.9}.c2{--opacity:.6}.c3{--opacity:.45}
+@media(min-width:650px){header{padding-inline:max(30px,env(safe-area-inset-left)) max(30px,env(safe-area-inset-right))}}

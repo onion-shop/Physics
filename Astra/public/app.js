@@ -96,7 +96,7 @@ function settings(){
 }
 actions.settings=()=>{if(!modal.open)category=0;settings()}
 for(let i=0;i<3;i++)actions['tab'+i]=()=>{category=i;settings()}
-actions.replay=()=>{close();welcome()}
+actions.replay=()=>{close();welcome(null,true)}
 actions.method=()=>{if(manual){manual=null;actions.settings()}else $('manual').click()}
 const formulas={
 'Механика':['Скорость · v = s / t','Ускорение · a = (v − v₀) / t','Путь · s = v₀t + at²/2','Сила · F = ma','Тяжесть · F = mg','Работа · A = Fs cos α','Энергия · Eₖ = mv²/2','Импульс · p = mv'],
@@ -127,7 +127,9 @@ actions.units=()=>{
  quantity.onchange=()=>{a.innerHTML=b.innerHTML=opts(units[quantity.value]);b.selectedIndex=1;convert()}
  quantity.onchange();a.onchange=b.onchange=$('value').oninput=convert;$('swap').onclick=()=>{[a.value,b.value]=[b.value,a.value];convert()}
 }
-function resize(){q.style.height='auto';q.style.height=Math.min(200,q.scrollHeight)+'px'}
+function resize(){q.style.height='auto';q.style.height=Math.min(200,q.scrollHeight+1)+'px'}
+addEventListener('resize',()=>{if(currentScreen==='home')resize()})
+document.fonts?.ready.then(()=>{if(currentScreen==='home')resize()})
 q.oninput=resize;q.onkeydown=e=>{if(e.key==='Enter'&&prefs.enter&&!e.shiftKey&&innerWidth>650&&!e.isComposing){e.preventDefault();$('go').click()}}
 actions.symbols=()=>{$('keys').hidden=!$('keys').hidden;q.focus()}
 for(const c of 'α β γ λ μ ν ρ τ π ω φ Δ Σ Ω ε η θ √ ∞ ≈ ± × ÷ ² ³ ₀ ₁ ₂ ° →'.split(' ')){
@@ -298,11 +300,11 @@ function clearIdentity(remote=false){
  $('result').replaceChildren();$('job').replaceChildren();thumbs();renderDrafts()
  screen('home');lockUI()
 }
-async function cloud(action,data={},signal){
+async function cloud(action,data={},signal,token=getTicket()){
  if(!endpoint)throw Error('Сервер регистрации ещё не подключён.')
  let response
  try{
-  const request=await fetch(endpoint,{method:'POST',redirect:'follow',credentials:'omit',referrerPolicy:'no-referrer',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...data,action,ticket:getTicket()}),signal:signal||AbortSignal.timeout(45000)})
+  const request=await fetch(endpoint,{method:'POST',redirect:'follow',credentials:'omit',referrerPolicy:'no-referrer',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...data,action,ticket:token}),signal:signal||AbortSignal.timeout(45000)})
   if(!request.ok)throw Error()
   response=await request.json()
  }catch(err){
@@ -372,6 +374,7 @@ auth.onclose=()=>{clearLogin();pendingEmail=''}
 function signIn(intent='Вход'){
  if(restoring)return notice('Проверяем вход…')
  authIntent=intent
+ $('swapIntent').textContent=intent==='Регистрация'?'Уже есть аккаунт? Войти':'Зарегистрироваться'
  $('gateTitle').textContent=intent==='Регистрация'?'Регистрация в Quenty':'Вход в Quenty'
  $('entry').querySelector('p').textContent=intent==='Регистрация'?'Подтверди почту, чтобы создать профиль':'Войди, чтобы решать задачи по физике'
  if(user||!$('intro').hidden)return
@@ -380,6 +383,7 @@ function signIn(intent='Вход'){
  $('dismiss').focus({preventScroll:true})
  prepareGoogle()
 }
+$('swapIntent').onclick=()=>signIn(authIntent==='Регистрация'?'Вход':'Регистрация')
 q.onclick=()=>{if(!user)signIn()}
 q.addEventListener('keydown',e=>{if(!user&&e.key!=='Tab'&&e.key!=='Escape'){e.preventDefault();signIn()}})
 $('useMail').onclick=()=>{
@@ -399,7 +403,7 @@ $('useMail').onclick=()=>{
 }
 async function finishLogin(action,data,serial){
  const r=await cloud(action,{...data,...deviceData(),intent:authIntent})
- if(serial!==authSerial||!auth.open)return
+ if(serial!==authSerial||!auth.open){cloud('logout',{},null,r.ticket).catch(()=>{});return}
  setTicket(r.ticket);net()
  pendingEmail='';unlocked(r.user)
 }
@@ -521,7 +525,7 @@ actions.solve=async()=>{
  activeJob=input.jobId
  screen('job')
  $('job').innerHTML=orbit()+'<h2 id="stage">Разбираю условие</h2><p id="decision"></p><small aria-live="off" id="duration"></small>'+btn('cancel','Остановить')
- let start=Date.now(),limit=seconds,poll,expired=false,deadline
+ let start=Date.now(),limit=seconds,poll,expired=false,deadline,budgetSet=false
  function arm(ms){clearTimeout(deadline);deadline=setTimeout(()=>{expired=true;actions.cancel()},ms)}
  function tick(){if($('duration'))$('duration').textContent=Math.max(0,Math.floor((Date.now()-start)/1000))+' с · на решение до '+limit+' с'}
  async function check(){
@@ -533,7 +537,7 @@ actions.solve=async()=>{
     $('stage').textContent=r.stage
     $('decision').textContent=r.mode+' · '+r.reason+(r.mode==='Быстро'?' · проверка упрощена':'')
     limit=r.seconds
-    arm(Math.max(1,r.seconds-r.elapsed)*1000+12000)
+    if(!budgetSet){budgetSet=true;arm(Math.max(1,r.seconds-r.elapsed)*1000+12000)}
    }
   }catch{}
   if(controller===task&&!task.signal.aborted)poll=setTimeout(check,2400)
@@ -551,8 +555,9 @@ actions.solve=async()=>{
   if(prefs.keep)try{storeItem(r.item)}catch{notice('Не удалось сохранить решение в истории')}
  }catch(e){
   if(user===owner){
-   screen('home')
+   screen('home');resize()
    const msg=expired?'Истекло время ожидания. Проверь подключение.':task.signal.aborted?'Остановка запрошена. Уже начатый вызов модели может завершиться.':e.message
+   if(!task.signal.aborted)cloud('me',deviceData()).then(r=>{if(user===owner)user.used=r.user.used}).catch(()=>{})
    dialog(navigator.onLine?'Решение не получено':'Нет подключения','<p>'+esc(msg)+'</p>'+btn('close','К условию','primary')+btn('retryTask','Попробовать снова'))
   }
  }finally{clearInterval(clock);clearTimeout(poll);clearTimeout(deadline);controller=null;activeJob=null;$('job').replaceChildren()}
@@ -617,7 +622,7 @@ actions.new=()=>{screen('home');if(q.value||files.length)actions.addDraft();resi
 actions.again=()=>{
  const source=originalTask?.ts===item.ts?originalTask:null
  screen('home');if((q.value||files.length)&&!actions.addDraft())return
- q.value=source?.question||item.tasks.map(t=>t.condition).join('\n')
+ q.value=source?.question&&(!source.hadFiles||source.files.length)?source.question:item.tasks.map(t=>t.condition).join('\n')
  prefs.grade=String(item.grade);prefs.topic=item.topic;prefs.mode='Точно';prefs.seconds=''
  if(source?.files.length){files=source.files.slice();thumbs()}
  saveDraft();update();resize();q.focus()

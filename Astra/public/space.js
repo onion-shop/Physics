@@ -174,7 +174,7 @@ function end(){
  for(const part of document.querySelectorAll('header,main')){part.inert=false;if(!root.classList.contains('still'))part.animate([{opacity:0,transform:'translateY(12px)',filter:'blur(8px)'},{opacity:1,transform:'none',filter:'none'}],{duration:540,easing:'ease-out'})}
  callback?.()
 }
-window.welcome=done=>{
+window.welcome=(done,force=false)=>{
  if(playing)return
  playing=true;started=performance.now();callback=done;portalStart=0
  arrival.removeAttribute('data-start');arrival.style.opacity=0
@@ -183,7 +183,7 @@ window.welcome=done=>{
  intro.focus({preventScroll:true})
  let returning=false
  try{returning=!!localStorage.getItem('quentyIntro')}catch{}
- if(root.classList.contains('still')||returning){
+ if(root.classList.contains('still')||returning&&!force){
   intro.classList.add('brief')
   const pet=document.createElement('img');pet.src='mark.svg';pet.alt='Quenty';intro.append(pet)
   setTimeout(()=>{pet.remove();intro.classList.remove('brief');end()},root.classList.contains('still')?160:1100)

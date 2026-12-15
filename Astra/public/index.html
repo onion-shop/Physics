@@ -10,14 +10,14 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="katex.min.css"><script defer src="katex.min.js"></script>
 <title>Quenty — задачи по физике</title>
-<link rel="icon" href="mark.svg?v=q4"><link rel="stylesheet" href="style.css?v=q4">
-<script defer src="config.js?v=q4"></script><script defer src="space.js?v=q4"></script><script defer src="app.js?v=q4"></script>
+<link rel="icon" href="mark.svg?v=q5"><link rel="stylesheet" href="style.css?v=q5">
+<script defer src="config.js?v=q5"></script><script defer src="space.js?v=q5"></script><script defer src="app.js?v=q5"></script>
 </head>
 <body class="locked">
 <div class="landscape" aria-hidden="true"><div class="sky" id="clouds" aria-hidden="true"><div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div></div></div><div id="aura"></div>
 <canvas id="sky" aria-hidden="true"></canvas>
 <header>
-<button id="brand" title="На главную"><img class="pet" src="mark.svg?v=q4" alt="">Quenty</button>
+<button id="brand" title="На главную"><img class="pet" src="mark.svg?v=q5" alt="">Quenty</button>
 <nav aria-label="Меню">
 <button data-act="history" data-icon="clock" title="История"><span>История</span></button>
 <button data-act="library" data-icon="book" title="Справочник"></button>
@@ -70,7 +70,7 @@
 
 <dialog id="auth" aria-labelledby="gateTitle">
 <button id="dismiss" aria-label="Закрыть вход" data-icon="close"></button>
-<img class="pet" src="mark.svg?v=q4" alt="">
+<img class="pet" src="mark.svg?v=q5" alt="">
 <div id="entry">
 <h2 id="gateTitle">Вход в Quenty</h2>
 <p>Войдите, чтобы решать задачи по физике</p>
@@ -79,7 +79,8 @@
 <button id="useMail" data-icon="mail">Войти по почте</button>
 </div>
 <p role="status" id="googleMessage"></p>
-<small>При первом входе создадим аккаунт.<br><a href="privacy.html" target="_blank" rel="noopener">Политика конфиденциальности</a></small>
+<button id="swapIntent" type="button">Зарегистрироваться</button>
+<small><a href="privacy.html" target="_blank" rel="noopener">Политика конфиденциальности</a></small>
 </div>
 <div id="gate" hidden></div>
 </dialog>
