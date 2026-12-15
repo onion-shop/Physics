@@ -1,7 +1,7 @@
-const VERSION='quenty-static-5-1'
+const VERSION='quenty-static-6-1'
 const root='/Physics/',pub=root+'Astra/public/'
 const files=[root,root+'index.html',root+'manifest.webmanifest',...['icon-180','icon-192','icon-512','maskable-512'].map(x=>root+x+'.png'),
-...['index.html','privacy.html','style.css?v=q5','config.js?v=q5','app.js?v=q5','space.js?v=q5','mark.svg?v=q5','mark.svg','mark.svg?v=q2','terrain.js?v=3','latin.woff2','cyrillic.woff2','katex.min.css','katex.min.js'].map(x=>pub+x)]
+...['index.html','privacy.html','style.css?v=q6','config.js?v=q6','app.js?v=q6','space.js?v=q6','mark.svg?v=q6','mark.svg','mark.svg?v=q2','terrain.js?v=3','latin.woff2','cyrillic.woff2','katex.min.css','katex.min.js'].map(x=>pub+x)]
 self.addEventListener('install',e=>e.waitUntil(caches.open(VERSION).then(cache=>cache.addAll(files.map(f=>new Request(f,{cache:'reload'}))))))
 self.addEventListener('message',e=>{if(e.data==='update')self.skipWaiting()})
 self.addEventListener('activate',e=>e.waitUntil((async()=>{

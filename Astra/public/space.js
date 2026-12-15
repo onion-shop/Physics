@@ -27,11 +27,19 @@ function scene(){
    if(w===4096)worker.terminate()
   }
  }
- worker.postMessage(['moon',512,512])
- worker.postMessage(['moon',4096,4096])
+ const phone=innerHeight>innerWidth
+ worker.postMessage(['moon',512,512]);worker.postMessage(phone?['clouds',540,960]:['clouds',960,540])
+ worker.postMessage(phone?['clouds',2160,3840]:['clouds',3840,2160]);worker.postMessage(['moon',4096,4096])
 }
 try{scene()}catch{el('lunar').closest('.moon').hidden=true}
 const aura=el('aura')
+matchMedia('(orientation: portrait)').addEventListener('change',()=>{
+ const w=new Worker(new URL('terrain.js?v=3',document.baseURI))
+ w.onmessage=({data:{w:width,h,p}})=>{
+  const c=el('clouds');c.width=width;c.height=h;c.getContext('2d').putImageData(new ImageData(p,width,h),0,0);w.terminate()
+ }
+ w.postMessage(innerHeight>innerWidth?['clouds',2160,3840]:['clouds',3840,2160])
+})
 let timer
 function light(e){
  if(e.target.closest('.composer,dialog,input,textarea,#intro')||root.classList.contains('still')){aura.style.opacity=0;return}
@@ -171,7 +179,7 @@ function end(){
  document.querySelector('.hero .moon').append(el('lunar'))
  document.querySelector('.landscape').append(el('clouds'))
  arrival.querySelectorAll("canvas").forEach(c=>c.remove())
- for(const part of document.querySelectorAll('header,main')){part.inert=false;if(!root.classList.contains('still'))part.animate([{opacity:0,transform:'translateY(12px)',filter:'blur(8px)'},{opacity:1,transform:'none',filter:'none'}],{duration:540,easing:'ease-out'})}
+ for(const part of document.querySelectorAll('header,main')){part.inert=false;if(!root.classList.contains('still'))part.animate([{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{duration:540,easing:'ease-out'})}
  callback?.()
 }
 window.welcome=(done,force=false)=>{

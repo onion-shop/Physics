@@ -601,7 +601,7 @@ function diagram(rows,id){
  return '<line x1="'+x+'" y1="'+y+'" x2="'+a*20+'" y2="'+b*20+'" '+(t==='arrow'?'marker-end="url(#'+marker+')"':'')+'/>'
  }).join('')+'</svg>'
 }
-actions.zoom=b=>{if(!modal.open)dialog('Чертёж',diagram(item.tasks[b.dataset.i].drawing,'large'))}
+actions.zoom=b=>{if(!matchMedia('(pointer:coarse)').matches&&!modal.open)dialog('Чертёж',diagram(item.tasks[b.dataset.i].drawing,'large'))}
 function show(data){
  item=data;screen('result')
  $('result').innerHTML='<div class="tools">'+btn('new','Новая задача')+btn('print','Печать / PDF')+'</div><p class="tools">Готово · '+esc(data.mode)+' · '+esc(data.reason||(data.grade+' класс'))+(data.checks===0?' · проверка упрощена':' · проверок '+esc(data.checks))+'</p>'+data.tasks.map(paper).join('')+'<div class="tools resultTools">'+btn('copy','Копировать')+btn('share','Поделиться')+btn('save','Сохранить в историю')+btn('again','Решить заново точнее','primary')+'</div>'
@@ -707,3 +707,14 @@ actions.refreshPwa=()=>{
  if(controller||files.length||q.value||drafts.some(x=>x.text||x.files.length))return notice('Заверши решение и сохрани черновики перед обновлением.')
  if(waitingWorker){updating=true;waitingWorker.postMessage('update')}else location.reload()
 }
+
+// Preserve scrolling and text selection while blocking mobile pinch zoom.
+document.addEventListener('touchmove',event=>{
+ if(event.touches.length>1&&event.cancelable)event.preventDefault()
+},{passive:false})
+document.addEventListener('gesturestart',event=>{
+ if(event.cancelable)event.preventDefault()
+},{passive:false})
+document.addEventListener('dragstart',event=>{
+ if(matchMedia('(pointer:coarse)').matches&&event.target.closest('img,canvas,svg'))event.preventDefault()
+})

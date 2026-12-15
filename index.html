@@ -1,23 +1,23 @@
 <!doctype html>
 <html data-pages lang="ru"><head><base href="./Astra/public/">
 <link rel="preconnect" href="https://accounts.google.com"><link rel="preconnect" href="https://script.google.com">
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#06060b">
 <link rel="manifest" href="/Physics/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/Physics/icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Quenty">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="stylesheet" href="katex.min.css"><script defer src="katex.min.js"></script>
 <title>Quenty — задачи по физике</title>
-<link rel="icon" href="mark.svg?v=q5"><link rel="stylesheet" href="style.css?v=q5">
-<script defer src="config.js?v=q5"></script><script defer src="space.js?v=q5"></script><script defer src="app.js?v=q5"></script>
+<link rel="icon" href="mark.svg?v=q6"><link rel="stylesheet" href="style.css?v=q6">
+<script defer src="config.js?v=q6"></script><script defer src="space.js?v=q6"></script><script defer src="app.js?v=q6"></script>
 </head>
 <body class="locked">
-<div class="landscape" aria-hidden="true"><div class="sky" id="clouds" aria-hidden="true"><div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div></div></div><div id="aura"></div>
+<div class="landscape" aria-hidden="true"><canvas id="clouds"></canvas></div><div id="aura"></div>
 <canvas id="sky" aria-hidden="true"></canvas>
 <header>
-<button id="brand" title="На главную"><img class="pet" src="mark.svg?v=q5" alt="">Quenty</button>
+<button id="brand" title="На главную"><img class="pet" src="mark.svg?v=q6" alt="">Quenty</button>
 <nav aria-label="Меню">
 <button data-act="history" data-icon="clock" title="История"><span>История</span></button>
 <button data-act="library" data-icon="book" title="Справочник"></button>
@@ -28,12 +28,12 @@
 <div id="net" hidden role="status"><span id="netText"></span><button id="reconnect">Повторить</button></div>
 <div id="upgrade" hidden role="status">Доступна новая версия <button data-act="refreshPwa">Обновить</button></div>
 <main>
-<section id="home">
+<section id="home"><div class="home-lead">
 <div class="hero">
 <div class="moon" aria-hidden="true"><canvas id="lunar"></canvas></div>
 <h1>Какую задачу решим?</h1>
 </div>
-<div id="drafts" hidden></div>
+<div id="drafts" hidden></div></div>
 <div class="composer">
 <div id="previews"></div>
 <div class="line">
@@ -51,12 +51,12 @@
 <button data-act="addDraft" data-icon="plus">Ещё задача</button>
 </div>
 </div>
-<div id="keys" hidden></div>
+<div class="home-options"><div id="keys" hidden></div>
 <div class="options">
 <button data-act="grade" data-icon="cap" id="grade"></button>
 <button data-act="topic" data-icon="atom" id="topic"></button>
 </div>
-<button id="startTask" data-act="solve">Начать решение <span aria-hidden="true">→</span></button>
+</div>
 </section>
 <section hidden id="job" aria-live="polite"></section>
 <section hidden id="result"></section>
@@ -70,7 +70,7 @@
 
 <dialog id="auth" aria-labelledby="gateTitle">
 <button id="dismiss" aria-label="Закрыть вход" data-icon="close"></button>
-<img class="pet" src="mark.svg?v=q5" alt="">
+<img class="pet" src="mark.svg?v=q6" alt="">
 <div id="entry">
 <h2 id="gateTitle">Вход в Quenty</h2>
 <p>Войдите, чтобы решать задачи по физике</p>

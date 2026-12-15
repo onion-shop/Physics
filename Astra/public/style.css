@@ -213,26 +213,12 @@ h1{font-size:clamp(24px,7vw,37px)}.hero{margin-bottom:26px}.moon{margin-bottom:2
 
 :root{--cloud:rgba(180,195,255,.14);--cloud-shadow:rgba(0,0,0,.35);--glow:rgba(69,113,255,.32);--action:linear-gradient(115deg,#4679fb,#4357d0);--action-text:#fff;--pill:70px;--soft:18px;--transition:.22s ease;--period:32s;--pulse:2.4s;--paper-answer:#235ded15;--alert:#a53a15;--fast:.24s;--cloudtime:70s;--slow:110s;--slower:150s}
 .light{--cloud:rgba(255,255,255,.85);--cloud-shadow:rgba(120,150,255,.18);--glow:rgba(52,88,196,.23)}
-.sky{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
-.cloud{position:absolute;width:220px;height:70px;border-radius:var(--pill);background:var(--cloud);filter:blur(1.5px);box-shadow:0 18px 40px var(--cloud-shadow);animation:drift linear infinite}
-.cloud:before,.cloud:after{content:"";position:absolute;background:inherit;border-radius:50%}
-.cloud:before{width:100px;height:100px;top:-48px;left:30px}
-.cloud:after{width:130px;height:130px;top:-68px;left:90px}
-.c1{top:12%;transform:scale(1);animation-duration:var(--cloudtime);opacity:.9}
-.c2{top:38%;transform:scale(.7);animation-duration:var(--slow);animation-delay:-40s;opacity:.6}
-.c3{top:68%;transform:scale(1.3);animation-duration:var(--slower);animation-delay:-90s;opacity:.45}
-@keyframes drift{from{left:-300px}to{left:100%}}
 #arrival .moon,#arrival strong{z-index:1}
 #intro.brief{display:grid;place-items:center}
 #intro.brief>img{width:80px;animation:appear var(--fast) ease-out}
-.still .cloud{animation:none;left:10%}
 #register,.checking nav button{display:none!important}
 .locked:not(.checking) #register{display:flex!important;font-size:14px;background:var(--ink);color:var(--flip);padding:11px 16px}
 .locked #account{background:transparent;color:var(--ink)}
-#startTask{margin-top:24px;padding:15px 28px;border-radius:var(--pill);background:var(--action);box-shadow:0 6px 26px var(--glow);font-size:16px;font-weight:600;color:var(--action-text);transition:transform var(--transition),box-shadow var(--transition)}
-#startTask span{font-size:22px;line-height:1;margin-left:10px}
-#startTask:hover{box-shadow:0 6px 42px var(--glow)}
-#startTask:active{transform:scale(.965)}
 #job{justify-items:center;animation:appear var(--fast) ease}
 #job button,#net button,#upgrade button{background:var(--fill);color:var(--tint)}
 #job .orbit{position:relative;display:grid;place-items:center;width:min(224px,48vw,33vh);aspect-ratio:1;margin-bottom:16px}
@@ -257,17 +243,41 @@ main{margin-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
  .locked:not(.checking) #register{font-size:12px;padding:10px 12px}
  .locked #account{font-size:13px;margin:0;padding:0 9px}
  .locked #brand{font-size:18px}.locked #brand img{width:28px}
- #startTask{font-size:15px;margin-top:18px}
  .sheet{grid-template-columns:1fr}.sheet section:first-child{border:0;border-bottom:1px solid}
 }
 @media(max-width:360px){.locked #brand{font-size:0}.locked nav{margin-left:auto}}
-@media(prefers-reduced-motion:reduce){.cloud{animation:none;left:10%}*,*:before,*:after{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 
 :root{--night-cloud:rgb(180 195 255);--day-cloud:white}
 #swapIntent{font-size:14px;color:var(--tint);margin:0 auto 6px}
 #auth #entry small{display:block}
 #question{overflow-y:auto}
-#arrival .cloud,.landscape .cloud{background:var(--night-cloud);opacity:calc(var(--opacity) * .14)}
-.light .landscape .cloud{background:var(--day-cloud);opacity:calc(var(--opacity) * .85)}
-.c1{--opacity:.9}.c2{--opacity:.6}.c3{--opacity:.45}
 @media(min-width:650px){header{padding-inline:max(30px,env(safe-area-inset-left)) max(30px,env(safe-area-inset-right))}}
+
+/* Fill the iOS safe areas with the same background as the app. */
+html{background:#0f1930;overscroll-behavior:none;touch-action:pan-y}
+html.light{background:#dfe9ff}
+body{background:var(--air);min-height:100dvh;padding-bottom:0}
+main{width:auto;margin-inline:0;padding-inline:max(15px,env(safe-area-inset-left)) max(15px,env(safe-area-inset-right))}
+#result{padding-bottom:env(safe-area-inset-bottom)}
+#sky,#clouds,.landscape{width:100%;height:100%;height:100dvh}
+.light .landscape #clouds{filter:grayscale(.4) invert(1) brightness(1.19);opacity:.48}
+#arrival .moon,#arrival strong{z-index:1}
+#net,#upgrade{z-index:2}
+@media screen and (min-height:620px){
+ body:has(#home:not([hidden])) > header{
+  position:absolute;inset:0 0 auto;z-index:3;min-height:0;
+  padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:10px;
+ }
+ body:has(#home:not([hidden])) > main{flex:1;padding-block:0;align-items:stretch}
+ #home{display:grid;grid-template-rows:minmax(max-content,1fr) auto minmax(max-content,1fr)}
+ .home-lead{align-self:end;padding-top:calc(68px + env(safe-area-inset-top))}
+ .home-options{align-self:start;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+ body:has(#home:not([hidden])) :is(#net,#upgrade){position:fixed;inset:auto 12px max(8px,env(safe-area-inset-bottom));width:max-content;max-width:calc(100% - 24px)}
+ body:has(#home:not([hidden])):has(#net:not([hidden])) #upgrade{bottom:calc(64px + env(safe-area-inset-bottom))}
+}
+@media(pointer:coarse){
+ html,body{overflow-x:clip;overscroll-behavior:none}
+ button,input,textarea,select,img,canvas,svg{touch-action:manipulation}
+ .sheet svg{cursor:default}
+}
